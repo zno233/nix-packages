@@ -36,8 +36,8 @@ let
   # sha256 of the official Update Server catalog deb for each platform;
   # flat one-line entries, refreshed by tools/update-pins — do not edit
   # by hand!
-  hashes.x86_64-linux = "sha256-aKiZlUgJslLXJwP1GFYieCx5rijx1ubeF3XXFthw4hM=";
-  hashes.aarch64-linux = "sha256-deZ2GFEmgSH35Xvw/ILySbei0qRDQdmSoDRjXTV8WrM=";
+  hashes.x86_64-linux = "sha256-ftmxOQ8DjTO55dF9n314b0MR6V3cqi51wJO80L1ccdU=";
+  hashes.aarch64-linux = "sha256-BpwMFOYCmu+ttbT2bUU4YnMWz9Md9pdbnCYL2oNLJBc=";
 in
 stdenv.mkDerivation (finalAttrs: {
   pname = "axolotl-launcher";
