@@ -38,13 +38,13 @@ let
   };
 
   hashes = {
-    x86_64-linux = "sha256-J+n/rWlFcjoNxRTsoC9aiqQ01AD7/eLQ/MDYDM1t1Gc=";
-    aarch64-linux = "sha256-2bxZ35vBGULhXpy79bPw/ZHZLGSRc45qc+X07MMa+Kw=";
+    x86_64-linux = "sha256-of+LXg3iWTWQKvYVFFPP9tUcEQa46ee+1ZMkzcfprW8=";
+    aarch64-linux = "sha256-LUDDHmPAwfYDyfStm+2V5oIfS/eVCb+5vdWR7krSoO8=";
   };
 in
 stdenv.mkDerivation (finalAttrs: {
   pname = "windinput";
-  version = "0.134.0";
+  version = "0.135.0";
 
   src = fetchurl {
     # Canonical GitHub release first, then the link published on
