@@ -20,7 +20,7 @@
 # through the Update Server, and mark-shot, windinput and venera-next publish
 # one asset per architecture — under nix-update a single run would refresh
 # only the running platform's hash).
-managed = ["honk", "honk-stock", "fcitx5-theme-collect", "axolotl-launcher", "mark-shot", "windinput", "venera-next"]
+managed = ["honk", "honk-stock", "fcitx5-theme-collect", "axolotl-launcher", "mark-shot", "windinput", "venera-next", "winc"]
 
 # Extra nix-update flags per app directory.
 [meta.nix-update]
@@ -280,5 +280,38 @@ pattern = '    x86_64-linux = "(sha256-[A-Za-z0-9+/=]+)";'
 value = "{hash-amd64}"
 
 [venera-next.pin-hash-arm64]
+pattern = '    aarch64-linux = "(sha256-[A-Za-z0-9+/=]+)";'
+value = "{hash-arm64}"
+
+# winc publishes one deb per architecture on GitHub releases; both digests
+# are recorded in the release API, so no asset download is needed.
+[winc]
+package = "packages/apps/winc/package.nix"
+commit = "winc: {old.pin-version} -> {release.version}"
+diff = "https://github.com/DEEIX-AI/Winc/compare/v{old.pin-version}...{release.tag}"
+changelog = "https://winc.si/downloads/#changelog"
+
+[winc.release]
+github = "DEEIX-AI/Winc"
+
+[winc.hash-x64]
+doc = "release"
+digest_of = "Winc-{release.version}-linux-x64.deb"
+transform = "sri"
+
+[winc.hash-arm64]
+doc = "release"
+digest_of = "Winc-{release.version}-linux-arm64.deb"
+transform = "sri"
+
+[winc.pin-version]
+pattern = '  version = "(.*)";'
+value = "{release.version}"
+
+[winc.pin-hash-x64]
+pattern = '    x86_64-linux = "(sha256-[A-Za-z0-9+/=]+)";'
+value = "{hash-x64}"
+
+[winc.pin-hash-arm64]
 pattern = '    aarch64-linux = "(sha256-[A-Za-z0-9+/=]+)";'
 value = "{hash-arm64}"
