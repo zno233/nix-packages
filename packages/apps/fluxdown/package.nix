@@ -4,7 +4,6 @@
   fetchurl,
   dpkg,
   autoPatchelfHook,
-  makeWrapper,
   wrapGAppsHook3,
   nix-update-script,
 
@@ -39,7 +38,6 @@ stdenv.mkDerivation (finalAttrs: {
   nativeBuildInputs = [
     dpkg
     autoPatchelfHook
-    makeWrapper
     wrapGAppsHook3
   ];
 
@@ -89,6 +87,7 @@ stdenv.mkDerivation (finalAttrs: {
   '';
 
   postFixup = ''
+    # wrapGAppsHook3 supplies the binary makeWrapper used below.
     # The desktop entry runs `fluxdown-desktop`; `fluxdown` is the upstream
     # flux_down entry script, which routes --silentStart to fluxdown-agent
     # and execs its sibling binaries (they inherit the wrapper env).

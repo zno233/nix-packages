@@ -11,7 +11,7 @@
   stdenv,
   fetchurl,
   autoPatchelfHook,
-  makeWrapper,
+  makeBinaryWrapper,
   nix-update-script,
 
   # direct ELF dependencies
@@ -56,7 +56,7 @@ stdenv.mkDerivation {
 
   nativeBuildInputs = [
     autoPatchelfHook
-    makeWrapper
+    makeBinaryWrapper
   ];
 
   buildInputs = [

@@ -1,15 +1,15 @@
 # Deadlock Mod Manager — repackaged official prebuilt .deb release (Tauri
 # binary; not rebuilt: webkitgtk/gtk3 stacks are distro-shared upstream).
 # autoPatchelfHook handles ELF NEEDED entries; libs that the WebView dlopens
-# at runtime (no NEEDED entries, invisible to autoPatchelf) go through the
-# wrapper's LD_LIBRARY_PATH / GIO_EXTRA_MODULES.
+# at runtime (no NEEDED entries, invisible to autoPatchelf) go through
+# runtimeDependencies. The wrapper only adds the GIO module path.
 {
   lib,
   stdenv,
   fetchurl,
   dpkg,
   autoPatchelfHook,
-  makeWrapper,
+  makeBinaryWrapper,
   nix-update-script,
 
   # direct ldd dependencies
@@ -18,7 +18,8 @@
   dbus,
   openssl,
 
-  # dlopen'd at runtime; absent from NEEDED (see wrapProgram below)
+  # libayatana is dlopen'd at runtime; glib-networking is a GIO module
+  # exposed through GIO_EXTRA_MODULES by the wrapper below.
   libayatana-appindicator, # tray icon
   glib-networking, # libsoup TLS backend of the WebView (GIO module)
 }:
@@ -35,7 +36,7 @@ stdenv.mkDerivation (finalAttrs: {
   nativeBuildInputs = [
     dpkg
     autoPatchelfHook
-    makeWrapper
+    makeBinaryWrapper
   ];
 
   # autoPatchelfHook patches linked libraries
@@ -46,6 +47,9 @@ stdenv.mkDerivation (finalAttrs: {
     dbus
     openssl
   ];
+
+  # Prepended to the executable's RUNPATH for the dlopen'd tray library.
+  runtimeDependencies = [ libayatana-appindicator ];
 
   dontConfigure = true;
   dontBuild = true;
@@ -67,19 +71,10 @@ stdenv.mkDerivation (finalAttrs: {
 
     cp -r usr/share/icons $out/share/icons
 
-    # dlopened libs are absent from rpath (nothing links them), so the fixup
-    # phase cannot discover them either — hand them to the loader directly.
     # glib-networking is not a shared lib but a GIO module (dlopened by
-    # libglib's TLS extension point), exposed through its own env var; it is
-    # redundant but harmless on LD_LIBRARY_PATH.
+    # libglib's TLS extension point), exposed through GIO_EXTRA_MODULES.
     wrapProgram "$out/bin/deadlock-mod-manager" \
-      --prefix GIO_EXTRA_MODULES : "${glib-networking}/lib/gio/modules" \
-      --prefix LD_LIBRARY_PATH : ${
-        lib.makeLibraryPath [
-          libayatana-appindicator
-          glib-networking
-        ]
-      }
+      --prefix GIO_EXTRA_MODULES : "${glib-networking}/lib/gio/modules"
 
     runHook postInstall
   '';

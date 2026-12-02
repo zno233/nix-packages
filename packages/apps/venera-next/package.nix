@@ -10,7 +10,6 @@
   fetchurl,
   dpkg,
   autoPatchelfHook,
-  makeWrapper,
   wrapGAppsHook3,
   nix-update-script,
 
@@ -50,7 +49,6 @@ stdenv.mkDerivation (finalAttrs: {
   nativeBuildInputs = [
     dpkg
     autoPatchelfHook
-    makeWrapper
     wrapGAppsHook3
   ];
 
@@ -97,6 +95,7 @@ stdenv.mkDerivation (finalAttrs: {
   '';
 
   postFixup = ''
+    # wrapGAppsHook3 supplies the binary makeWrapper used below.
     # librhttp.so and the other flutter_rust_bridge bundles are opened by
     # bare soname from libapp.so (empty RUNPATH), so dlopen only finds them
     # through the loader path. libglvnd is dlopen'd by libepoxy.

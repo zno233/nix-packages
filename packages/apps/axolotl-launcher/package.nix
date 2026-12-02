@@ -7,22 +7,23 @@
 # replays into the hashes below (nix-update cannot drive these URLs, and a
 # single run of it would only refresh one platform's hash anyway).
 # autoPatchelfHook handles ELF NEEDED entries; libs that the WebView dlopens
-# at runtime (no NEEDED entries, invisible to autoPatchelf) go through the
-# wrapper's LD_LIBRARY_PATH / GIO_EXTRA_MODULES.
+# at runtime (no NEEDED entries, invisible to autoPatchelf) go through
+# runtimeDependencies. The wrapper only adds the GIO module path.
 {
   lib,
   stdenv,
   fetchurl,
   dpkg,
   autoPatchelfHook,
-  makeWrapper,
+  makeBinaryWrapper,
   nix-update-script,
 
   gtk3,
   webkitgtk_4_1,
   dbus,
 
-  # dlopen'd at runtime; absent from NEEDED (see wrapProgram below)
+  # libayatana is dlopen'd at runtime; glib-networking is a GIO module
+  # exposed through GIO_EXTRA_MODULES by the wrapper below.
   libayatana-appindicator, # tray icon (debian: libayatana-appindicator3-1)
   glib-networking, # libsoup TLS backend of the WebView (GIO module)
 }:
@@ -58,7 +59,7 @@ stdenv.mkDerivation (finalAttrs: {
   nativeBuildInputs = [
     dpkg
     autoPatchelfHook
-    makeWrapper
+    makeBinaryWrapper
   ];
 
   # autoPatchelfHook patches linked libraries
@@ -68,6 +69,9 @@ stdenv.mkDerivation (finalAttrs: {
     webkitgtk_4_1
     dbus
   ];
+
+  # Prepended to the executable's RUNPATH for the dlopen'd tray library.
+  runtimeDependencies = [ libayatana-appindicator ];
 
   dontConfigure = true;
   dontBuild = true;
@@ -98,19 +102,10 @@ stdenv.mkDerivation (finalAttrs: {
     substituteInPlace "$out/share/applications/axolotl-launcher.desktop" \
       --replace-fail 'Icon=Axolotl Launcher' 'Icon=axolotl-launcher'
 
-    # dlopened libs are absent from rpath (nothing links them), so the fixup
-    # phase cannot discover them either — hand them to the loader directly.
     # glib-networking is not a shared lib but a GIO module (dlopened by
-    # libglib's TLS extension point), exposed through its own env var; it is
-    # redundant but harmless on LD_LIBRARY_PATH.
+    # libglib's TLS extension point), exposed through GIO_EXTRA_MODULES.
     wrapProgram "$out/bin/axolotl-launcher" \
-      --prefix GIO_EXTRA_MODULES : "${glib-networking}/lib/gio/modules" \
-      --prefix LD_LIBRARY_PATH : ${
-        lib.makeLibraryPath [
-          libayatana-appindicator
-          glib-networking
-        ]
-      }
+      --prefix GIO_EXTRA_MODULES : "${glib-networking}/lib/gio/modules"
 
     runHook postInstall
   '';

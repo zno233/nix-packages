@@ -4,7 +4,6 @@
   fetchurl,
   dpkg,
   autoPatchelfHook,
-  makeWrapper,
   nix-update-script,
 
   # direct ldd dependencies
@@ -14,7 +13,7 @@
   libgcc,
 
   # dlopen'd at runtime by gpui/glutin/blade; absent from NEEDED (see
-  # wrapProgram below)
+  # runtimeDependencies below)
   vulkan-loader,
   wayland,
   libglvnd,
@@ -34,7 +33,6 @@ stdenv.mkDerivation (finalAttrs: {
   nativeBuildInputs = [
     dpkg
     autoPatchelfHook
-    makeWrapper
   ];
 
   # autoPatchelfHook patches linked libraries
@@ -44,6 +42,16 @@ stdenv.mkDerivation (finalAttrs: {
     alsa-lib
     libxcb
     libxkbcommon
+  ];
+
+  # Prepended to the executable's RUNPATH for the dlopen'd GUI libraries.
+  runtimeDependencies = [
+    vulkan-loader
+    wayland
+    libglvnd
+    libxkbcommon
+    libx11
+    libxrender
   ];
 
   dontConfigure = true;
@@ -69,20 +77,6 @@ stdenv.mkDerivation (finalAttrs: {
     # both `Exec=rox %F` and the Enqueue action's `Exec=rox --enqueue %F`
     substituteInPlace "$out/share/applications/rox.desktop" \
       --replace-fail 'Exec=rox' "Exec=$out/bin/rox"
-
-    # dlopened libs are absent from rpath (nothing links them), so the fixup
-    # phase cannot discover them either — hand them to the loader directly.
-    wrapProgram "$out/bin/rox" \
-      --prefix LD_LIBRARY_PATH : ${
-        lib.makeLibraryPath [
-          vulkan-loader
-          wayland
-          libglvnd
-          libxkbcommon
-          libx11
-          libxrender
-        ]
-      }
 
     runHook postInstall
   '';
