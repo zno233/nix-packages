@@ -1,6 +1,8 @@
 /result
 /result-*
 .direnv/
+__pycache__/
+*.pyc
 # gen-ms-sources cache (normally under tools/gen-ms-sources/; a stray root
 # .cache/ appears only if gen.sh is sourced instead of executed)
 .cache/

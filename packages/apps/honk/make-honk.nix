@@ -1,6 +1,6 @@
 # Generic builder for the honk variants; consumed by ../package.nix, which
 # merges in the flavor metadata and the pin data from ./honk.nix (refreshed
-# by tools/update-pins).
+# by tools/update).
 #
 # honk publishes prebuilt release archives per arch/ABI; see ../package.nix
 # for the asset naming scheme. NixOS has no FHS /lib64/ld-linux or

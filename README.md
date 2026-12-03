@@ -73,11 +73,11 @@ pinned commit via `GEN_MS_SOURCES_PIN`) after verifying that coverage.
   Nix lint, an eval-only `--all-systems` flake check, and a build of the
   x86_64 packages and `nixosConfigurations` smoke test on push / PR
 - `update.yml`: daily flake.lock bump and package updates through
-  `tools/update`, which runs the `tools/update-pins.toml` recipes for the
-  apps they own and the flake's lockfile-pinned nix-update for the rest
-  (with flags from the same file); a failed package is rolled back before
-  the next one starts, and any font aggregates whose vendor tree a commit
-  touched are built. Everything is pushed only after a passing check
+  `tools/update`, which reads the `update.toml` recipe next to each app or
+  font vendor and falls back to the flake's lockfile-pinned nix-update for
+  apps without one; a failed package is rolled back before the next one
+  starts, and any font aggregates whose vendor tree a commit touched are
+  built. Everything is pushed only after a passing check
 - `sync-fonts.yml`: daily font-tree sync from upstream mirrors, local trees
   excluded, pushed only after a passing check; the check builds the font
   aggregate of every vendor actually changed by the sync
@@ -85,12 +85,63 @@ pinned commit via `GEN_MS_SOURCES_PIN`) after verifying that coverage.
   Nix itself is not pinned either — it follows the install-nix-action default,
   so the weekly action bumps carry the Nix version forward as well
 
+## Package updates
+
+`tools/update` discovers every directory under `packages/apps`. An app
+without an `update.toml` uses the flake's lockfile-pinned `nix-update` with
+its default flags. To pass flags, add a recipe that declares the strategy:
+
+```toml
+strategy = "nix-update"
+flags = ["--version-regex=^v([0-9]+[.][0-9]+[.][0-9]+)$"]
+```
+
+Apps whose upstream needs custom asset names, a rolling branch, or a
+non-GitHub release feed use a declarative `pins` recipe instead. Version
+lookups and hash lookups are separate values, so a recipe can read release
+digests from the GitHub API without downloading assets:
+
+```toml
+strategy = "pins"
+paths = ["package.nix"]
+commit = "demo: {old.version} -> {release.version}"
+
+[values.release]
+kind = "github-release"
+repo = "owner/demo"
+
+[values.hash-x86]
+kind = "asset"
+release = "release"
+asset = "demo-{release.version}-linux-x86_64.tar.gz"
+
+[pins.version]
+pattern = '  version = "(.*)";'
+value = "{release.version}"
+
+[pins.hash-x86]
+pattern = '    x86_64-linux = "(.*)";'
+value = "{hash-x86}"
+```
+
+Values resolve in dependency order, not declaration order. A pin without a
+`value` only captures its current text for use as `{old.<pin>}` (the Apple
+font recipe hashes the captured URL). Pins are written atomically after
+every file in a multi-file recipe resolves, and a failed package is rolled
+back before the next one starts. Font vendors are updated only when
+`packages/fonts/<vendor>/update.toml` exists.
+
+`./tools/update plan` lists the resolved strategies,
+`./tools/update check [package...]` resolves recipes without writing, and
+`./tools/update apply [--no-flake] [package...]` runs the update. The test
+suite lives at `tools/tests/test-update`.
+
 ## Development
 
 `nix fmt` (nixfmt via treefmt) and `nix flake check` are the base loop;
 `nix develop` provides `nixfmt-tree`, `statix`, `deadnix`, `shellcheck`,
-`python3`, and `nix-update`; `python3 tools/tests/test-update-pins` exercises
-the pin rewriter and the update orchestration against local fixtures.
-`./tools/update plan` shows which path updates each package, and
-`./tools/update apply` runs the daily update locally (add a package name to
-limit it).
+`python3`, and `nix-update`; `python3 tools/tests/test-update` exercises the
+recipe resolver and the update orchestration against local fixtures.
+`./tools/update plan` shows each package's strategy, `./tools/update check`
+resolves recipes without writing, and `./tools/update apply` runs the daily
+update locally (add a package name to limit it).

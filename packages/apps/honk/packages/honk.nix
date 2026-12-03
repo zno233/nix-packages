@@ -1,4 +1,4 @@
-# Pin data for the honk packages, refreshed by tools/update-pins — do not
+# Pin data for the honk packages, refreshed by tools/update — do not
 # edit by hand!
 #
 # Both glibc variants are built from the same release tag: version is the
@@ -6,7 +6,7 @@
 # honk-core-<tag>-<arch>-unknown-linux-gnu-<asset>.tar.gz, taken from the
 # digest GitHub records for that release asset (flavor "full" = the -full
 # asset, "stock" = the -stock-full asset). Flat one-line entries keep each
-# hash matched by exactly one update-pins recipe (tools/update-pins.toml).
+# hash matched by exactly one recipe (update.toml).
 {
   version = "v0.1.0-beta.7";
   hashes.x86_64-linux.full = "sha256-Qjfqt1NhPHQdD3e1calf01Vz013C6e48r1uhkzt+haE=";

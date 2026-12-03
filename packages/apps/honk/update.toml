@@ -1,0 +1,56 @@
+# honk follows its own repo (daeuniverse/honk; Zakkaus/doona releases no
+# longer carry the honk builds). Only SemVer tags are tracked — rolling
+# "debug"-tagged release channels and CI test tags are skipped. On glibc
+# only the -full and -stock-full assets exist; both carry both APIs and
+# the embedded doona UI (musl builds are static and split per API — not
+# packaged).
+strategy = "pins"
+paths = ["packages/honk.nix"]
+commit = "honk: {old.version} -> {release.tag}"
+diff = "https://github.com/daeuniverse/honk/compare/{old.version}...{release.tag}"
+changelog = "https://github.com/daeuniverse/honk/releases/tag/{release.tag}"
+
+[values.release]
+kind = "github-release"
+repo = "daeuniverse/honk"
+tag = "^v[0-9][0-9A-Za-z.-]*$"
+
+[values.hash-x86_64]
+kind = "asset"
+release = "release"
+asset = "honk-core-{release.tag}-x86_64-unknown-linux-gnu-full.tar.gz"
+
+[values.hash-aarch64]
+kind = "asset"
+release = "release"
+asset = "honk-core-{release.tag}-aarch64-unknown-linux-gnu-full.tar.gz"
+
+[values.hash-stock-x86_64]
+kind = "asset"
+release = "release"
+asset = "honk-core-{release.tag}-x86_64-unknown-linux-gnu-stock-full.tar.gz"
+
+[values.hash-stock-aarch64]
+kind = "asset"
+release = "release"
+asset = "honk-core-{release.tag}-aarch64-unknown-linux-gnu-stock-full.tar.gz"
+
+[pins.version]
+pattern = '  version = "(.*)";'
+value = "{release.tag}"
+
+[pins.hash-x86]
+pattern = '  hashes\.x86_64-linux\.full = "(.*)";'
+value = "{hash-x86_64}"
+
+[pins.hash-aarch64]
+pattern = '  hashes\.aarch64-linux\.full = "(.*)";'
+value = "{hash-aarch64}"
+
+[pins.hash-stock-x86]
+pattern = '  hashes\.x86_64-linux\.stock = "(.*)";'
+value = "{hash-stock-x86_64}"
+
+[pins.hash-stock-aarch64]
+pattern = '  hashes\.aarch64-linux\.stock = "(.*)";'
+value = "{hash-stock-aarch64}"

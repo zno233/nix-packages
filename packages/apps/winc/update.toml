@@ -1,0 +1,33 @@
+# winc publishes one deb per architecture on GitHub releases; both digests
+# are recorded in the release API, so no asset download is needed.
+strategy = "pins"
+paths = ["package.nix"]
+commit = "winc: {old.version} -> {release.version}"
+diff = "https://github.com/DEEIX-AI/Winc/compare/v{old.version}...{release.tag}"
+changelog = "https://winc.si/downloads/#changelog"
+
+[values.release]
+kind = "github-release"
+repo = "DEEIX-AI/Winc"
+
+[values.hash-x64]
+kind = "asset"
+release = "release"
+asset = "Winc-{release.version}-linux-x64.deb"
+
+[values.hash-arm64]
+kind = "asset"
+release = "release"
+asset = "Winc-{release.version}-linux-arm64.deb"
+
+[pins.version]
+pattern = '  version = "(.*)";'
+value = "{release.version}"
+
+[pins.hash-x64]
+pattern = '    x86_64-linux = "(sha256-[A-Za-z0-9+/=]+)";'
+value = "{hash-x64}"
+
+[pins.hash-arm64]
+pattern = '    aarch64-linux = "(sha256-[A-Za-z0-9+/=]+)";'
+value = "{hash-arm64}"

@@ -1,0 +1,34 @@
+# mark-shot ships one native tarball per architecture; GitHub records the
+# sha256 of every release asset, so both hashes come from the API without
+# downloading the 60 MB of tarballs.
+strategy = "pins"
+paths = ["package.nix"]
+commit = "mark-shot: {old.version} -> {release.version}"
+diff = "https://github.com/jswysnemc/mark-shot/compare/v{old.version}...{release.tag}"
+changelog = "https://github.com/jswysnemc/mark-shot/releases/tag/{release.tag}"
+
+[values.release]
+kind = "github-release"
+repo = "jswysnemc/mark-shot"
+
+[values.hash-x86]
+kind = "asset"
+release = "release"
+asset = "mark-shot-native-{release.version}-linux-x86_64.tar.gz"
+
+[values.hash-arm64]
+kind = "asset"
+release = "release"
+asset = "mark-shot-native-{release.version}-linux-aarch64.tar.gz"
+
+[pins.version]
+pattern = '  version = "(.*)";'
+value = "{release.version}"
+
+[pins.hash-x86]
+pattern = '    x86_64-linux = "(sha256-[A-Za-z0-9+/=]+)";'
+value = "{hash-x86}"
+
+[pins.hash-arm64]
+pattern = '    aarch64-linux = "(sha256-[A-Za-z0-9+/=]+)";'
+value = "{hash-arm64}"

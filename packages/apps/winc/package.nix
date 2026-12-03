@@ -15,7 +15,6 @@
   autoPatchelfHook,
   makeBinaryWrapper,
   dbus, # `dbus-send` fallback used by winit
-  nix-update-script,
 
   # dlopen'd at runtime (see runtimeDependencies below)
   fontconfig,
@@ -35,7 +34,7 @@ let
     aarch64-linux = "arm64";
   };
 
-  # refreshed by tools/update-pins — do not edit by hand!
+  # refreshed by tools/update — do not edit by hand!
   hashes = {
     x86_64-linux = "sha256-xR1S03MQA3i3MZigzBP4cu4N0d918RsC4UZ8cr7ITyI=";
     aarch64-linux = "sha256-JHPPA/wB5zYXUJOfD5KFAaA+eswAgrGUnDcMI0shOsQ=";
@@ -128,8 +127,6 @@ stdenv.mkDerivation (finalAttrs: {
 
     runHook postInstall
   '';
-
-  passthru.updateScript = nix-update-script { };
 
   meta = {
     description = "A lighter, faster desktop code editor, built in Rust";

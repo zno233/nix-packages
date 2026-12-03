@@ -30,7 +30,7 @@ jobs:
         id: update
         env:
           # api.github.com answers 403 once the shared runner IP burns
-          # through its 60 unauthenticated requests/hour, which update-pins
+          # through its 60 unauthenticated requests/hour, which tools/update
           # hits while resolving rolling HEADs and release assets.
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -38,13 +38,14 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          # One entry point for both update paths. tools/update derives the
-          # split from tools/update-pins.toml (rule-owned apps first, then
-          # nix-update for the rest) and rolls back a failed package before
-          # continuing, so one bad upstream asset cannot leak a half-updated
-          # expression into the final flake check and block every other
-          # package's push. Inputs are nixpkgs only; fonts are vendored and
-          # refreshed by sync-fonts.yml from chinese-fonts-overlay.
+          # One entry point for both update paths. tools/update discovers
+          # the update.toml recipe next to each app or font vendor (recipes
+          # first, then nix-update for the rest) and rolls back a failed
+          # package before continuing, so one bad upstream asset cannot leak
+          # a half-updated expression into the final flake check and block
+          # every other package's push. Inputs are nixpkgs only; fonts are
+          # vendored and refreshed by sync-fonts.yml from
+          # chinese-fonts-overlay.
           failed_file="$RUNNER_TEMP/update-failed"
           rm -f "$failed_file"
           status=0

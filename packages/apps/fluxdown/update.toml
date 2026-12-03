@@ -1,0 +1,5 @@
+# The FluxDown repo also tags `plugin-sdk-v*` and `website-v*`, which have no
+# desktop assets; the release feed lists them as well, and the 0.7.0 SDK tag
+# sorts above the latest stable app version. Only take vX.Y.Z app tags.
+strategy = "nix-update"
+flags = ["--version-regex=^v([0-9]+[.][0-9]+[.][0-9]+)$"]

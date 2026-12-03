@@ -3,7 +3,7 @@
 # and arm64 debs are published.
 # Download prefers the canonical GitHub release, with the official Update
 # Server (Cloudflare edge behind dist.axlmc.org) as fallback; the catalog
-# also carries the sha256 of every installer, which tools/update-pins
+# also carries the sha256 of every installer, which tools/update
 # replays into the hashes below (nix-update cannot drive these URLs, and a
 # single run of it would only refresh one platform's hash anyway).
 # autoPatchelfHook handles ELF NEEDED entries; libs that the WebView dlopens
@@ -16,7 +16,6 @@
   dpkg,
   autoPatchelfHook,
   makeBinaryWrapper,
-  nix-update-script,
 
   gtk3,
   webkitgtk_4_1,
@@ -35,7 +34,7 @@ let
     aarch64-linux = "arm64";
   };
   # sha256 of the official Update Server catalog deb for each platform;
-  # flat one-line entries, refreshed by tools/update-pins — do not edit
+  # flat one-line entries, refreshed by tools/update — do not edit
   # by hand!
   hashes.x86_64-linux = "sha256-ftmxOQ8DjTO55dF9n314b0MR6V3cqi51wJO80L1ccdU=";
   hashes.aarch64-linux = "sha256-BpwMFOYCmu+ttbT2bUU4YnMWz9Md9pdbnCYL2oNLJBc=";
@@ -109,8 +108,6 @@ stdenv.mkDerivation (finalAttrs: {
 
     runHook postInstall
   '';
-
-  passthru.updateScript = nix-update-script { };
 
   meta = {
     description = "Free, open-source and ad-free cross-platform Minecraft Java launcher (Modrinth App fork)";

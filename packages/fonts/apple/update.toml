@@ -1,0 +1,13 @@
+# Apple serves the dmg URLs from a rolling catalog, so the URL is captured
+# from the package itself and the hash is recomputed from that download.
+strategy = "pins"
+paths = ["*/package.nix"]
+commit = "apple-fonts: refresh dmg hashes ({changed})"
+
+[pins.url]
+pattern = '    url = "(.*)";'
+validate = "^https://devimages-cdn\\.apple\\.com/design/resources/download/.*\\.dmg$"
+
+[pins.hash]
+pattern = '    hash = "(.*)";'
+value = "{old.url:dmghash}"

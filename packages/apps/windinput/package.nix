@@ -14,7 +14,6 @@
   fetchurl,
   dpkg,
   autoPatchelfHook,
-  nix-update-script,
 
   # direct ELF dependencies
   fcitx5,
@@ -121,8 +120,6 @@ stdenv.mkDerivation (finalAttrs: {
   '';
 
   passthru = {
-    updateScript = nix-update-script { };
-
     # Consumed by nixpkgs' fcitx5-with-addons wrapper, which exports
     # LD_LIBRARY_PATH for the addon-spawned service.
     extraLdLibraries = [

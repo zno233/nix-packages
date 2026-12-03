@@ -26,8 +26,8 @@ jobs:
       - name: Check formatting
         run: nix fmt -- --fail-on-change
 
-      - name: Test update-pins
-        run: python3 tools/tests/test-update-pins
+      - name: Test update engine
+        run: python3 tools/tests/test-update
 
       - name: Validate update plan
         run: ./tools/update plan

@@ -12,7 +12,6 @@
   fetchurl,
   autoPatchelfHook,
   makeBinaryWrapper,
-  nix-update-script,
 
   # direct ELF dependencies
   fontconfig,
@@ -104,8 +103,6 @@ stdenv.mkDerivation {
 
     runHook postInstall
   '';
-
-  passthru.updateScript = nix-update-script { };
 
   meta = {
     description = "Screenshot, annotation and screen recording tool";

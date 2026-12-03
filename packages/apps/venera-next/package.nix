@@ -11,7 +11,6 @@
   dpkg,
   autoPatchelfHook,
   wrapGAppsHook3,
-  nix-update-script,
 
   # direct ELF dependencies
   gtk3,
@@ -29,7 +28,7 @@ let
     x86_64-linux = "amd64";
     aarch64-linux = "arm64";
   };
-  # refreshed by tools/update-pins — do not edit by hand!
+  # refreshed by tools/update — do not edit by hand!
   hashes = {
     x86_64-linux = "sha256-l8ylRESrBq3wbp9HGhb1Do8oiwSSiW5WCST0aMrYNA8=";
     aarch64-linux = "sha256-CHwpMwBIVIN7KIUrL/XI0rKatv0CU51NrAcdEoJV6Rg=";
@@ -103,8 +102,6 @@ stdenv.mkDerivation (finalAttrs: {
       "''${gappsWrapperArgs[@]}" \
       --prefix LD_LIBRARY_PATH : "$out/lib/venera-next/lib:${lib.makeLibraryPath [ libglvnd ]}"
   '';
-
-  passthru.updateScript = nix-update-script { };
 
   meta = {
     description = "Cross-platform comic reader supporting local, WebDAV and third-party online sources";

@@ -1,0 +1,398 @@
+#!/usr/bin/env python3
+"""Fixture tests for tools/update.
+
+Each case builds a throwaway repository with one or more recipes, a package
+file and a file:// release document.  No network or real nix-update run is
+needed: `nix` is replaced by a script when the nix-update path is exercised.
+"""
+
+from __future__ import annotations
+
+import base64
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+
+ROOT = Path(__file__).resolve().parents[2]
+UPDATE = ROOT / "tools" / "update"
+sys.path.insert(0, str(ROOT / "tools"))
+
+from updater.engine import Fetcher  # noqa: E402
+from updater.model import load_plan  # noqa: E402
+
+HEX = {
+    "x86_64": "0a4196985efcb022d60269dddf1b06eb883074b4fd2b1f31c870a8b8bd62bbf5",
+    "aarch64": "84ec84b06ecebe80dc4f32405b6511f02fb2b0914da0edef10011866fb0fe80e",
+}
+
+PACKAGE = """\
+{
+  version = "1.0.0";
+
+  arch = {
+    x86_64-linux = "x86_64";
+    aarch64-linux = "aarch64";
+  };
+
+  hashes = {
+    x86_64-linux = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+    aarch64-linux = "sha256-BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB=";
+  };
+}
+"""
+
+RECIPE = """\
+strategy = "pins"
+paths = ["package.nix"]
+commit = "demo: {old.version} -> {version}"
+diff = "https://github.com/example/demo/compare/v{old.version}...v{version}"
+changelog = "https://github.com/example/demo/releases/tag/v{version}"
+
+[values.version]
+kind = "derive"
+from = "release"
+json_path = "version"
+
+[values.hash-x86]
+kind = "asset"
+release = "release"
+asset = "demo-native-{version}-linux-x86_64.tar.gz"
+
+[values.hash-arm64]
+kind = "asset"
+release = "release"
+asset = "demo-native-{version}-linux-aarch64.tar.gz"
+
+[values.release]
+kind = "url"
+url = "@RELEASE@"
+json = true
+
+[pins.version]
+pattern = '  version = "(.*)";'
+value = "{version}"
+
+[pins.hash-x86]
+pattern = '    x86_64-linux = "(sha256-[A-Za-z0-9+/=]+)";'
+value = "{hash-x86}"
+
+[pins.hash-arm64]
+pattern = '    aarch64-linux = "(sha256-[A-Za-z0-9+/=]+)";'
+value = "{hash-arm64}"
+"""
+
+
+def sri(data: bytes) -> str:
+    return "sha256-" + base64.b64encode(hashlib.sha256(data).digest()).decode()
+
+
+def sri_hex(digest: str) -> str:
+    return "sha256-" + base64.b64encode(bytes.fromhex(digest)).decode()
+
+
+def git(tree: Path, *args: str) -> str:
+    return subprocess.run(
+        ["git", *args], cwd=tree, check=True, capture_output=True, text=True
+    ).stdout
+
+
+def release(version: str, digests: dict[str, str | None]) -> dict:
+    return {
+        "version": version,
+        "tag": f"v{version}",
+        "assets": [
+            {
+                "name": f"demo-native-{version}-linux-{arch}.tar.gz",
+                "digest": None if digest is None else f"sha256:{digest}",
+            }
+            for arch, digest in digests.items()
+        ],
+    }
+
+
+def make_tree(parent: Path, document: dict, recipe: str = RECIPE) -> Path:
+    tree = parent / f"case{len(list(parent.iterdir()))}"
+    (tree / "packages" / "apps" / "demo").mkdir(parents=True)
+    (tree / "packages" / "apps" / "plain").mkdir(parents=True)
+    (tree / "packages" / "apps" / "demo" / "package.nix").write_text(PACKAGE)
+    (tree / "packages" / "apps" / "plain" / "package.nix").write_text("{ }\n")
+    (tree / "release.json").write_text(json.dumps(document))
+    recipe = recipe.replace("@RELEASE@", f"file://{tree / 'release.json'}")
+    (tree / "packages" / "apps" / "demo" / "update.toml").write_text(recipe)
+    git(tree, "init", "-q")
+    git(tree, "config", "user.email", "test@example.com")
+    git(tree, "config", "user.name", "Test")
+    git(tree, "add", "-A")
+    git(tree, "commit", "-qm", "init")
+    return tree
+
+
+def run(tree: Path, *args: str, env: dict[str, str] | None = None) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        [sys.executable, str(UPDATE), "--root", str(tree), *args],
+        cwd=tree,
+        capture_output=True,
+        text=True,
+        env=None if env is None else {**os.environ, **env},
+    )
+
+
+def expect(condition: bool, message: str) -> None:
+    if not condition:
+        raise AssertionError(message)
+
+
+def test_refresh(parent: Path) -> None:
+    tree = make_tree(parent, release("1.1.0", HEX))
+    result = run(tree, "apply", "--no-flake", "demo")
+    expect(result.returncode == 0, result.stdout + result.stderr)
+
+    text = (tree / "packages" / "apps" / "demo" / "package.nix").read_text()
+    expect('  version = "1.1.0";' in text, "version not rewritten")
+    expect(f'    x86_64-linux = "{sri_hex(HEX["x86_64"])}";' in text, "x86 hash wrong")
+    expect(f'    aarch64-linux = "{sri_hex(HEX["aarch64"])}";' in text, "arm64 hash wrong")
+    expect('    x86_64-linux = "x86_64";' in text, "arch map was rewritten")
+
+    expect(git(tree, "log", "-1", "--pretty=%s").strip() == "demo: 1.0.0 -> 1.1.0", "commit message")
+    body = git(tree, "log", "-1", "--pretty=%b")
+    expect("Diff: https://github.com/example/demo/compare/v1.0.0...v1.1.0" in body, body)
+    expect("Changelog: https://github.com/example/demo/releases/tag/v1.1.0" in body, body)
+
+    count = git(tree, "rev-list", "--count", "HEAD").strip()
+    again = run(tree, "apply", "--no-flake", "demo")
+    expect(again.returncode == 0, again.stdout + again.stderr)
+    expect("already current" in again.stdout, again.stdout)
+    expect(git(tree, "rev-list", "--count", "HEAD").strip() == count, "no-op run committed")
+    print("ok: refresh resolves values out of order and commits both digests")
+
+
+def test_missing_digest(parent: Path) -> None:
+    tree = make_tree(parent, release("1.2.0", {**HEX, "aarch64": None}))
+    result = run(tree, "apply", "--no-flake", "demo")
+    expect(result.returncode != 0, "missing digest did not fail")
+    expect("no sha256 digest" in result.stdout, result.stdout)
+    expect(
+        (tree / "packages" / "apps" / "demo" / "package.nix").read_text() == PACKAGE,
+        "partial rewrite",
+    )
+    expect(git(tree, "rev-list", "--count", "HEAD").strip() == "1", "failure committed")
+    print("ok: missing asset digest fails atomically")
+
+
+def test_plan(parent: Path) -> None:
+    tree = make_tree(parent, release("1.1.0", HEX))
+    result = run(tree, "plan")
+    expect(result.returncode == 0, result.stdout + result.stderr)
+    expect("app  demo" in result.stdout and "pins" in result.stdout, result.stdout)
+    expect("app  plain" in result.stdout and "nix-update" in result.stdout, result.stdout)
+    print("ok: plan derives strategies from recipe presence")
+
+
+def test_check(parent: Path) -> None:
+    tree = make_tree(parent, release("1.1.0", HEX))
+    result = run(tree, "check", "demo")
+    expect(result.returncode == 0, result.stdout + result.stderr)
+    expect("would update" in result.stdout, result.stdout)
+    expect(
+        (tree / "packages" / "apps" / "demo" / "package.nix").read_text() == PACKAGE,
+        "check wrote the package",
+    )
+    expect(git(tree, "status", "--porcelain").strip() == "", "check dirtied the tree")
+    print("ok: check resolves without writing")
+
+
+def test_nix_update_rollback(parent: Path) -> None:
+    tree = make_tree(parent, release("1.1.0", HEX))
+    bindir = parent / "fakebin"
+    bindir.mkdir()
+    fake = bindir / "nix"
+    fake.write_text(
+        "#!/bin/sh\n"
+        'echo "half-updated" >> packages/apps/plain/package.nix\n'
+        "exit 1\n"
+    )
+    fake.chmod(0o755)
+    failed = parent / "failed.txt"
+    result = run(
+        tree,
+        "apply",
+        "--no-flake",
+        "--failed-file",
+        str(failed),
+        "plain",
+        env={"PATH": f"{bindir}:{os.environ['PATH']}"},
+    )
+    expect(result.returncode != 0, "failing nix-update did not fail the run")
+    expect(
+        (tree / "packages" / "apps" / "plain" / "package.nix").read_text() == "{ }\n",
+        "failed package was not rolled back",
+    )
+    expect(failed.read_text().strip() == "plain", failed.read_text())
+    expect(git(tree, "status", "--porcelain").strip() == "", "rollback left changes behind")
+    print("ok: failed nix-update is rolled back and recorded")
+
+
+def make_font_tree(parent: Path) -> Path:
+    tree = parent / f"case{len(list(parent.iterdir()))}"
+    vendor = tree / "packages" / "fonts" / "demo"
+    for name, body in (("one", b"first dmg"), ("two", b"second dmg")):
+        directory = vendor / name
+        directory.mkdir(parents=True)
+        dmg = tree / f"{name}.dmg"
+        dmg.write_bytes(body)
+        (directory / "package.nix").write_text(
+            "{\n"
+            "  src = fetchurl {\n"
+            f'    url = "file://{dmg}";\n'
+            '    hash = "sha256-OLD";\n'
+            "  };\n"
+            "}\n"
+        )
+    (vendor / "update.toml").write_text(
+        'strategy = "pins"\n'
+        'paths = ["*/package.nix"]\n'
+        'commit = "demo-fonts: refresh ({changed})"\n'
+        "\n"
+        "[pins.url]\n"
+        "pattern = '    url = \"(.*)\";'\n"
+        "\n"
+        "[pins.hash]\n"
+        "pattern = '    hash = \"(.*)\";'\n"
+        'value = "{old.url:dmghash}"\n'
+    )
+    (tree / "packages" / "apps").mkdir(parents=True)
+    (tree / "packages" / "apps" / "plain").mkdir()
+    (tree / "packages" / "apps" / "plain" / "package.nix").write_text("{ }\n")
+    git(tree, "init", "-q")
+    git(tree, "config", "user.email", "test@example.com")
+    git(tree, "config", "user.name", "Test")
+    git(tree, "add", "-A")
+    git(tree, "commit", "-qm", "init")
+    return tree
+
+
+def test_multi_file(parent: Path) -> None:
+    tree = make_font_tree(parent)
+    result = run(tree, "apply", "--no-flake", "demo")
+    expect(result.returncode == 0, result.stdout + result.stderr)
+    for name, body in (("one", b"first dmg"), ("two", b"second dmg")):
+        text = (tree / "packages" / "fonts" / "demo" / name / "package.nix").read_text()
+        expect(f'    hash = "{sri(body)}";' in text, f"{name} hash not rewritten")
+    expect(
+        git(tree, "log", "-1", "--pretty=%s").strip() == "demo-fonts: refresh (one two)",
+        git(tree, "log", "-1", "--pretty=%s"),
+    )
+    print("ok: multi-file recipe captures pins per file and commits once")
+
+
+def test_schema_errors(parent: Path) -> None:
+    tree = make_tree(parent, release("1.1.0", HEX))
+    recipe = tree / "packages" / "apps" / "demo" / "update.toml"
+    recipe.write_text(recipe.read_text() + "\nnonsense = true\n")
+    result = run(tree, "plan")
+    expect(result.returncode == 2, result.stdout + result.stderr)
+    expect("unknown field" in result.stderr, result.stderr)
+    print("ok: unknown recipe fields are rejected")
+
+
+def test_cycle(parent: Path) -> None:
+    tree = make_tree(parent, release("1.1.0", HEX))
+    recipe = tree / "packages" / "apps" / "demo" / "update.toml"
+    recipe.write_text(
+        'strategy = "pins"\n'
+        'paths = ["package.nix"]\n'
+        'commit = "demo"\n'
+        "\n"
+        "[values.a]\n"
+        'kind = "derive"\n'
+        'from = "b"\n'
+        'json_path = "x"\n'
+        "\n"
+        "[values.b]\n"
+        'kind = "derive"\n'
+        'from = "a"\n'
+        'json_path = "x"\n'
+        "\n"
+        "[pins.version]\n"
+        "pattern = '  version = \"(.*)\";'\n"
+        'value = "{a}"\n'
+    )
+    result = run(tree, "check", "demo")
+    expect(result.returncode != 0, "cycle did not fail")
+    expect("unresolved values" in result.stdout, result.stdout)
+    print("ok: value cycles are reported instead of hanging")
+
+
+def test_multi_file_old_reference(parent: Path) -> None:
+    tree = make_font_tree(parent)
+    recipe = tree / "packages" / "fonts" / "demo" / "update.toml"
+    recipe.write_text(recipe.read_text().replace("refresh ({changed})", "refresh {old.url}"))
+    result = run(tree, "plan")
+    expect(result.returncode == 2, result.stdout + result.stderr)
+    expect("may not reference old.*" in result.stderr, result.stderr)
+    print("ok: shared commit messages cannot use per-file old values")
+
+
+def test_real_recipes(parent: Path) -> None:
+    plan = load_plan(ROOT)
+    names = {package.name for package in plan.packages}
+    expect(
+        {"apple", "axolotl-launcher", "honk", "fluxdown", "doona"} <= names,
+        f"missing packages: {sorted(names)}",
+    )
+    for package in plan.packages:
+        if package.strategy != "pins":
+            continue
+        for path in package.paths:
+            text = path.read_text()
+            for pin in package.pins:
+                matches = list(pin.regex.finditer(text))
+                expect(
+                    len(matches) == 1,
+                    f"{path}: {pin.name} matched {len(matches)} times",
+                )
+    print(f"ok: all {len(plan.packages)} real recipes parse and every pin matches once")
+
+
+def test_github_release_selection(parent: Path) -> None:
+    fetcher = Fetcher(ROOT)
+    fetcher.json = lambda url: [
+        {"tag_name": "plugin-sdk-v0.7.0"},
+        {"tag_name": "v1.2.3"},
+    ]
+    release = fetcher.github_release("example/demo", r"^v[0-9][0-9A-Za-z.-]*$")
+    expect(release["tag"] == "v1.2.3", release)
+    expect(release["version"] == "1.2.3", release)
+    print("ok: github-release tag regex skips non-app tags")
+
+
+def main() -> int:
+    tests = [
+        test_refresh,
+        test_missing_digest,
+        test_plan,
+        test_check,
+        test_nix_update_rollback,
+        test_multi_file,
+        test_schema_errors,
+        test_cycle,
+        test_multi_file_old_reference,
+        test_real_recipes,
+        test_github_release_selection,
+    ]
+    with tempfile.TemporaryDirectory(prefix="update-tests-") as directory:
+        parent = Path(directory)
+        for test in tests:
+            test(parent)
+    print(f"all {len(tests)} update tests passed")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

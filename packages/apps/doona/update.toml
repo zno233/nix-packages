@@ -1,0 +1,3 @@
+# nix-update ignores pre-releases by default; doona only publishes those.
+strategy = "nix-update"
+flags = ["--version=unstable"]

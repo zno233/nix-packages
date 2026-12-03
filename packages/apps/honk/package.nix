@@ -4,7 +4,7 @@
 # honk publishes its own releases (SemVer tags; rolling "debug"-tagged
 # releases carry CI artefacts and are skipped by the update rule). Every
 # release attaches per-arch archives, and GitHub records each asset's
-# sha256 digest (which tools/update-pins reads):
+# sha256 digest (which tools/update reads):
 #   -unknown-linux-gnu       glibc build; packed by this derivation
 #                            (autoPatchelfHook, see make-honk.nix)
 #   -unknown-linux-musl      static build, needs no patching at all (not
@@ -16,8 +16,8 @@
 #                            glibc the per-API builds (-clash-api/
 #                            -native-api) exist only for musl
 # Both variants are built from the same release tag, and both versions and
-# hashes land in ./packages/honk.nix, driven by tools/update-pins
-# (tools/update-pins.toml).
+# hashes land in ./packages/honk.nix, driven by tools/update
+# (update.toml).
 { callPackage }:
 
 let

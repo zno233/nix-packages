@@ -1,0 +1,41 @@
+# fcitx5-theme-collect follows a rolling branch; the commit date becomes
+# the version suffix and the flake prefetch supplies the hash.
+strategy = "pins"
+paths = ["package.nix"]
+commit = "fcitx5-theme-collect: {old.rev} -> {head-sha}"
+diff = "https://github.com/zno233/fcitx5-theme-collect/compare/{old.rev}...{head-sha}"
+
+[values.head-commit]
+kind = "url"
+url = "https://api.github.com/repos/zno233/fcitx5-theme-collect/commits/HEAD"
+json = true
+
+[values.head-sha]
+kind = "derive"
+from = "head-commit"
+json_path = "sha"
+validate = "[0-9a-f]{40}"
+transform = "short"
+
+[values.head-date]
+kind = "derive"
+from = "head-commit"
+json_path = "commit.committer.date"
+transform = "iso"
+
+[values.head-hash]
+kind = "prefetch"
+ref = "github:zno233/fcitx5-theme-collect/{head-sha}"
+json_path = "hash"
+
+[pins.rev]
+pattern = '    rev = "(.*)";'
+value = "{head-sha}"
+
+[pins.version]
+pattern = '  version = "(.*)";'
+value = "0-unstable-{head-date}"
+
+[pins.hash]
+pattern = '    hash = "(.*)";'
+value = "{head-hash}"
