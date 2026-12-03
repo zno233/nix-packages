@@ -28,11 +28,11 @@
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "fluxdown";
-  version = "0.6.9";
+  version = "0.6.10";
 
   src = fetchurl {
     url = "https://github.com/zerx-lab/FluxDown/releases/download/v${finalAttrs.version}/FluxDown-${finalAttrs.version}-linux-x64.deb";
-    hash = "sha256-GUY0fHJYWIqyHbFeiAV4hjYdfjhm07gFZyYYPxx7l8Y=";
+    hash = "sha256-uKx/ELz1zj4br4aiyfcv0A6m+mbl3jPiH0qRKy4tzn8=";
   };
 
   nativeBuildInputs = [
