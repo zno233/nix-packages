@@ -1,7 +1,8 @@
 # Update recipes for packages nix-update cannot drive: content pinned
 # without a releasable version (rolling HEADs), or version/hash data spread
-# over several release assets. Executed by tools/update-pins; that script's
-# docstring documents the spec kinds, fields, transforms and template rules.
+# over several release assets. Executed through tools/update (which also runs
+# nix-update for the remaining apps); update-pins's docstring documents the
+# spec kinds, fields, transforms and template rules.
 #
 # A rule is evaluated in declaration order: sources first, then derived
 # values, then pins. Pins capture their current value into the namespace
@@ -9,23 +10,23 @@
 # rules (packages glob) each file is processed separately and all changed
 # files are committed together with the rule's commit message.
 #
-# The [meta] table is not a rule: it tells the update workflow how to drive
-# the packages outside of these recipes, and is consumed by
-# `tools/update-pins --print-config` (JSON on stdout).
+# The [meta] table is not a rule.  `tools/update-pins --print-config` combines
+# it with the rules above into one plan: every app directory whose files are
+# owned by a rule is driven by that rule, and every other app is driven by
+# nix-update.  There is deliberately no separate managed list to keep in sync.
 
 [meta]
-# App directories not driven by nix-update because their updates run
-# through a rule here (honk's single pin feeds the honk-stock variant too,
-# fcitx5-theme-collect follows a rolling HEAD, axolotl-launcher releases
-# through the Update Server, and mark-shot, windinput and venera-next publish
-# one asset per architecture — under nix-update a single run would refresh
-# only the running platform's hash).
-managed = ["honk", "honk-stock", "fcitx5-theme-collect", "axolotl-launcher", "mark-shot", "windinput", "venera-next", "winc"]
 
-# Extra nix-update flags per app directory.
+# Extra nix-update flags per app, as an argv array (never re-parsed by a
+# shell).  Only apps that are *not* rule-driven may appear here; listing a
+# rule-driven app is an error, so a package cannot be updated by both paths.
 [meta.nix-update]
 # nix-update ignores pre-releases by default; doona only publishes those.
-doona = "--version=unstable"
+doona = ["--version=unstable"]
+# The FluxDown repo also tags `plugin-sdk-v*` and `website-v*`, which have no
+# desktop assets; the release feed lists them as well, and the 0.7.0 SDK tag
+# sorts above the latest stable app version. Only take vX.Y.Z app tags.
+fluxdown = ["--version-regex=^v([0-9]+[.][0-9]+[.][0-9]+)$"]
 
 # honk follows its own repo (daeuniverse/honk; Zakkaus/doona releases no
 # longer carry the honk builds). Only SemVer tags are tracked — rolling

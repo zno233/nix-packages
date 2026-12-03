@@ -9,6 +9,7 @@ pin rewriting and the git commit message are exercised without the network.
 import importlib.machinery
 import importlib.util
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -46,13 +47,12 @@ PACKAGE = """\
 
 RULES = """\
 [meta]
-managed = ["demo"]
 
 [meta.nix-update]
-demo = "--version=unstable"
+plain = ["--version=unstable"]
 
 [demo]
-package = "packages/demo/package.nix"
+package = "packages/apps/demo/package.nix"
 commit = "demo: {old.pin-version} -> {version}"
 diff = "https://github.com/example/demo/compare/v{old.pin-version}...{tag}"
 changelog = "https://github.com/example/demo/releases/tag/{tag}"
@@ -135,9 +135,12 @@ def release(tag: str, digests: dict[str, str | None]) -> dict:
 def make_tree(parent: Path, doc: dict, rules: str = RULES) -> Path:
     tree = parent / f"case{len(list(parent.iterdir()))}"
     (tree / "tools").mkdir(parents=True)
-    (tree / "packages" / "demo").mkdir(parents=True)
+    (tree / "packages" / "apps" / "demo").mkdir(parents=True)
+    (tree / "packages" / "apps" / "plain").mkdir(parents=True)
     shutil.copy2(SCRIPT, tree / "tools" / "update-pins")
-    (tree / "packages" / "demo" / "package.nix").write_text(PACKAGE)
+    shutil.copy2(SCRIPT.parent / "update", tree / "tools" / "update")
+    (tree / "packages" / "apps" / "demo" / "package.nix").write_text(PACKAGE)
+    (tree / "packages" / "apps" / "plain" / "package.nix").write_text("{ }\n")
     (tree / "release.json").write_text(json.dumps(doc))
     rules = rules.replace("@RELEASE@", f"file://{tree / 'release.json'}")
     (tree / "tools" / "update-pins.toml").write_text(rules)
@@ -164,6 +167,18 @@ def run(tree: Path, *args: str) -> subprocess.CompletedProcess:
     )
 
 
+def run_update(
+    tree: Path, *args: str, env: dict[str, str] | None = None
+) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        [sys.executable, str(tree / "tools" / "update"), *args],
+        cwd=tree,
+        capture_output=True,
+        text=True,
+        env=None if env is None else {**os.environ, **env},
+    )
+
+
 def expect(cond: bool, msg: str) -> None:
     if not cond:
         raise AssertionError(msg)
@@ -175,7 +190,7 @@ def test_refresh(parent: Path) -> None:
     expect(result.returncode == 0, f"run failed: {result.stdout}{result.stderr}")
     expect("demo: refreshed pins" in result.stdout, result.stdout)
 
-    text = (tree / "packages" / "demo" / "package.nix").read_text()
+    text = (tree / "packages" / "apps" / "demo" / "package.nix").read_text()
     expect('  version = "1.1.0";' in text, "version not rewritten")
     expect(f'    x86_64-linux = "{sri(HEX["x86_64"])}";' in text, "x86 hash wrong")
     expect(f'    aarch64-linux = "{sri(HEX["aarch64"])}";' in text, "arm64 hash wrong")
@@ -193,7 +208,10 @@ def test_refresh(parent: Path) -> None:
         f"changelog trailer missing: {body}",
     )
     changed = git(tree, "show", "--pretty=format:", "--name-only", "HEAD").strip()
-    expect(changed == "packages/demo/package.nix", f"unexpected files committed: {changed}")
+    expect(
+        changed == "packages/apps/demo/package.nix",
+        f"unexpected files committed: {changed}",
+    )
 
     count = git(tree, "rev-list", "--count", "HEAD").strip()
     again = run(tree)
@@ -208,7 +226,10 @@ def test_missing_digest(parent: Path) -> None:
     result = run(tree)
     expect(result.returncode != 0, "missing digest did not fail")
     expect("no digest for demo-native-1.2.0-linux-aarch64.tar.gz" in result.stdout, result.stdout)
-    expect((tree / "packages" / "demo" / "package.nix").read_text() == PACKAGE, "partial rewrite")
+    expect(
+        (tree / "packages" / "apps" / "demo" / "package.nix").read_text() == PACKAGE,
+        "partial rewrite",
+    )
     print("ok: missing asset digest fails without touching the package")
 
 
@@ -217,10 +238,77 @@ def test_print_config(parent: Path) -> None:
     result = run(tree, "--print-config")
     expect(result.returncode == 0, f"print-config failed: {result.stdout}{result.stderr}")
     expect(
-        json.loads(result.stdout) == {"managed": ["demo"], "nix_update": {"demo": ["--version=unstable"]}},
+        json.loads(result.stdout)
+        == {
+            "apps": [
+                {"name": "demo", "update": "pins", "rules": ["demo"], "flags": []},
+                {
+                    "name": "plain",
+                    "update": "nix-update",
+                    "rules": [],
+                    "flags": ["--version=unstable"],
+                },
+            ],
+            "rules": [
+                {
+                    "name": "demo",
+                    "apps": ["demo"],
+                    "files": ["packages/apps/demo/package.nix"],
+                }
+            ],
+        },
         result.stdout,
     )
-    print("ok: --print-config reflects [meta]")
+    print("ok: --print-config derives the strategy from rule ownership")
+
+    plan = run_update(tree, "plan")
+    expect(plan.returncode == 0, f"plan failed: {plan.stdout}{plan.stderr}")
+    expect("app   demo" in plan.stdout and "pins (demo)" in plan.stdout, plan.stdout)
+    expect("nix-update --version=unstable" in plan.stdout, plan.stdout)
+    print("ok: tools/update plan shows both update paths")
+
+
+def test_config_conflict(parent: Path) -> None:
+    rules = RULES.replace(
+        '[meta.nix-update]\nplain = ["--version=unstable"]',
+        '[meta.nix-update]\ndemo = ["--version=unstable"]',
+    )
+    tree = make_tree(parent, release("v1.1.0", HEX), rules=rules)
+    result = run(tree, "--print-config")
+    expect(result.returncode != 0, "rule-driven app accepted nix-update flags")
+    expect("also driven by rule demo" in result.stderr, result.stderr)
+    print("ok: a rule-driven app cannot also be driven by nix-update")
+
+
+def test_nix_update_rollback(parent: Path) -> None:
+    tree = make_tree(parent, release("v1.1.0", HEX))
+    bindir = parent / "fakebin"
+    bindir.mkdir()
+    fake = bindir / "nix"
+    fake.write_text(
+        "#!/bin/sh\n"
+        'echo "half-updated" >> packages/apps/plain/package.nix\n'
+        "exit 1\n"
+    )
+    fake.chmod(0o755)
+    failed = parent / "failed.txt"
+    result = run_update(
+        tree,
+        "apply",
+        "--no-flake",
+        "--failed-file",
+        str(failed),
+        "plain",
+        env={"PATH": f"{bindir}:{os.environ['PATH']}"},
+    )
+    expect(result.returncode != 0, "failing nix-update did not fail the run")
+    expect(
+        (tree / "packages" / "apps" / "plain" / "package.nix").read_text() == "{ }\n",
+        "failed package was not rolled back",
+    )
+    expect(failed.read_text().strip() == "plain", failed.read_text())
+    expect(git(tree, "status", "--porcelain").strip() == "", "rollback left changes behind")
+    print("ok: a failed nix-update is rolled back and recorded")
 
 
 def test_helpers(parent: Path) -> None:
@@ -254,12 +342,23 @@ def test_schema(parent: Path) -> None:
     result = run(tree)
     expect(result.returncode != 0, "misspelled field was accepted")
     expect("unknown field(s) for derive: jsonpth" in result.stdout, result.stdout)
-    expect((tree / "packages" / "demo" / "package.nix").read_text() == PACKAGE, "partial rewrite")
+    expect(
+        (tree / "packages" / "apps" / "demo" / "package.nix").read_text() == PACKAGE,
+        "partial rewrite",
+    )
     print("ok: unknown spec fields fail before any pin is rewritten")
 
 
 def main() -> int:
-    cases = [test_refresh, test_missing_digest, test_print_config, test_helpers, test_schema]
+    cases = [
+        test_refresh,
+        test_missing_digest,
+        test_print_config,
+        test_config_conflict,
+        test_nix_update_rollback,
+        test_helpers,
+        test_schema,
+    ]
     try:
         with tempfile.TemporaryDirectory(prefix="update-pins-test-") as tmp:
             for case in cases:

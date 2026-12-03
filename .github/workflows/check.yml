@@ -29,6 +29,9 @@ jobs:
       - name: Test update-pins
         run: python3 tools/tests/test-update-pins
 
+      - name: Validate update plan
+        run: ./tools/update plan
+
       - name: Lint shell sources
         run: nix run .#shellcheck -- tools/gen-ms-sources/gen.sh
 

@@ -72,13 +72,12 @@ pinned commit via `GEN_MS_SOURCES_PIN`) after verifying that coverage.
   regression tests, `shellcheck` on the shell sources, `statix`/`deadnix`
   Nix lint, an eval-only `--all-systems` flake check, and a build of the
   x86_64 packages and `nixosConfigurations` smoke test on push / PR
-- `update.yml`: daily flake.lock bump and package updates (apps through the
-  flake's lockfile-pinned nix-update; packages whose upstream publishes
-  per-architecture assets, or has no releasable version, follow the
-  `tools/update-pins.toml` recipes — the same file tells nix-update which
-  packages to skip and which flags to use), plus a build of any font
-  aggregates whose vendor tree a commit touched, pushed only after a
-  passing check
+- `update.yml`: daily flake.lock bump and package updates through
+  `tools/update`, which runs the `tools/update-pins.toml` recipes for the
+  apps they own and the flake's lockfile-pinned nix-update for the rest
+  (with flags from the same file); a failed package is rolled back before
+  the next one starts, and any font aggregates whose vendor tree a commit
+  touched are built. Everything is pushed only after a passing check
 - `sync-fonts.yml`: daily font-tree sync from upstream mirrors, local trees
   excluded, pushed only after a passing check; the check builds the font
   aggregate of every vendor actually changed by the sync
@@ -91,4 +90,7 @@ pinned commit via `GEN_MS_SOURCES_PIN`) after verifying that coverage.
 `nix fmt` (nixfmt via treefmt) and `nix flake check` are the base loop;
 `nix develop` provides `nixfmt-tree`, `statix`, `deadnix`, `shellcheck`,
 `python3`, and `nix-update`; `python3 tools/tests/test-update-pins` exercises
-the pin rewriter against a local release document.
+the pin rewriter and the update orchestration against local fixtures.
+`./tools/update plan` shows which path updates each package, and
+`./tools/update apply` runs the daily update locally (add a package name to
+limit it).

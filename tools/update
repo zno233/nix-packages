@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+"""Drive package updates from tools/update-pins.toml.
+
+The rules file is the single source of truth for update strategy: an app
+directory owned by a rule runs that rule, and every other app runs nix-update
+with the flags declared in [meta.nix-update].  tools/update-pins --print-config
+resolves that split; this script executes it, so the workflow needs no list of
+managed packages and no shell-side flag parsing.
+
+Usage:
+  tools/update plan
+  tools/update apply [--no-flake] [--failed-file PATH] [package ...]
+
+`apply` updates flake.lock first (unless --no-flake or a package selection is
+given), then every selected package.  A failed package is rolled back to HEAD
+before the next one starts, so a half-written expression cannot poison the
+final flake check; successful packages keep their commits.  The exit status is
+1 when any package failed, and --failed-file receives the space-separated
+names for the workflow's summary step.
+"""
+
+import argparse
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+UPDATE_PINS = ROOT / "tools" / "update-pins"
+
+
+def log(message: str) -> None:
+    print(message, flush=True)
+
+
+def run(args: list[str]) -> int:
+    log("+ " + " ".join(args))
+    return subprocess.run(args, cwd=ROOT).returncode
+
+
+def git(*args: str, check: bool = True) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        ["git", *args], cwd=ROOT, check=check, capture_output=True, text=True
+    )
+
+
+def load_config() -> dict:
+    result = subprocess.run(
+        [str(UPDATE_PINS), "--print-config"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0:
+        sys.stderr.write(result.stderr or result.stdout)
+        raise SystemExit(result.returncode)
+    return json.loads(result.stdout)
+
+
+def rollback(paths: list[str]) -> None:
+    """Discard uncommitted changes below the given paths."""
+    if not paths:
+        return
+    git("checkout", "HEAD", "--", *paths, check=False)
+    git("clean", "-fdq", "--", *paths, check=False)
+
+
+def flake_update() -> bool:
+    if run(["nix", "flake", "update"]) != 0:
+        log("flake.lock: update failed")
+        return False
+    if git("status", "--porcelain", "--", "flake.lock").stdout.strip():
+        git("add", "--", "flake.lock")
+        git("commit", "-m", "lock: update flake inputs")
+        log("flake.lock: updated")
+    return True
+
+
+def wanted(entry: dict, selected: set[str]) -> bool:
+    return not selected or entry["name"] in selected or bool(selected & set(entry["apps"]))
+
+
+def failed_name(entry: dict) -> str:
+    # One rule can own several app directories; name the app when it is
+    # unambiguous, otherwise fall back to the rule (e.g. the apple fonts).
+    return entry["apps"][0] if len(entry["apps"]) == 1 else entry["name"]
+
+
+def apply(config: dict, args: argparse.Namespace) -> int:
+    selected = set(args.packages)
+    known = {app["name"] for app in config["apps"]} | {
+        rule["name"] for rule in config["rules"]
+    }
+    unknown = selected - known
+    if unknown:
+        log(f"unknown package(s): {' '.join(sorted(unknown))}")
+        return 2
+
+    failed: list[str] = []
+    if not args.no_flake and not selected and not flake_update():
+        failed.append("flake.lock")
+
+    for entry in config["rules"]:
+        if not wanted(entry, selected):
+            continue
+        log(f"==> rule {entry['name']}")
+        if run([str(UPDATE_PINS), entry["name"]]) != 0:
+            rollback(entry["files"])
+            failed.append(failed_name(entry))
+            log(f"!! {failed_name(entry)}: failed, rolled back")
+
+    for app in config["apps"]:
+        if app["update"] != "nix-update" or (selected and app["name"] not in selected):
+            continue
+        log(f"==> {app['name']}")
+        status = run(
+            [
+                "nix",
+                "run",
+                ".#nix-update",
+                "--",
+                "--commit",
+                "--flake",
+                *app["flags"],
+                app["name"],
+            ]
+        )
+        if status != 0:
+            rollback([f"packages/apps/{app['name']}"])
+            failed.append(app["name"])
+            log(f"!! {app['name']}: failed, rolled back")
+
+    if args.failed_file:
+        Path(args.failed_file).write_text(" ".join(failed) + ("\n" if failed else ""))
+    return 1 if failed else 0
+
+
+def plan(config: dict) -> None:
+    for rule in config["rules"]:
+        where = ", ".join(f"app {app}" for app in rule["apps"]) or "fonts/other"
+        log(f"rule  {rule['name']:<24} {len(rule['files']):>3} file(s)  [{where}]")
+    for app in config["apps"]:
+        if app["update"] == "pins":
+            log(f"app   {app['name']:<24} pins ({', '.join(app['rules'])})")
+        else:
+            flags = " " + " ".join(app["flags"]) if app["flags"] else ""
+            log(f"app   {app['name']:<24} nix-update{flags}")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("plan", help="show which path updates each package")
+    apply_parser = commands.add_parser("apply", help="run the updates")
+    apply_parser.add_argument(
+        "--no-flake", action="store_true", help="leave flake.lock untouched"
+    )
+    apply_parser.add_argument(
+        "--failed-file", help="write the space-separated failed package names here"
+    )
+    apply_parser.add_argument("packages", nargs="*", help="only these apps/rules")
+    args = parser.parse_args()
+
+    config = load_config()
+    if args.command == "plan":
+        plan(config)
+        return 0
+    return apply(config, args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -33,6 +33,11 @@ commit message as the conventional `Diff:` / `Changelog:` trailers, so
 recipes produce the same shape nix-update writes for its packages.
 
 Usage: tools/update-pins [--print-config] [rule ...]   (default: every rule)
+
+`--print-config` emits the update plan as JSON: every app directory with the
+path that drives it (a rule, or nix-update plus its flags) and every rule with
+the files it owns.  tools/update consumes it; nothing else needs to know which
+apps are rule-driven.
 """
 
 import glob
@@ -272,8 +277,14 @@ class Rule:
 
     def files(self) -> list[str]:
         if "package" in self.table:
-            return [str(ROOT / self.table["package"])]
-        return sorted(glob.glob(str(ROOT / self.table["packages"])))
+            path = ROOT / self.table["package"]
+            if not path.is_file():
+                fail(f"{self.name}: package file not found: {self.table['package']}")
+            return [str(path)]
+        paths = sorted(glob.glob(str(ROOT / self.table["packages"])))
+        if not paths:
+            fail(f"{self.name}: no files match {self.table['packages']}")
+        return paths
 
     def fetch_spec(self, key: str, spec: dict, namespace: dict):
         if "github" in spec:
@@ -396,26 +407,94 @@ def load_rules(path: Path) -> dict:
     return rules
 
 
-def print_config(path: Path) -> None:
-    """Emit the [meta] table as the update workflow's driving config."""
-    meta = tomllib.loads(path.read_text())["meta"]
-    print(
-        json.dumps(
+def apps_root() -> Path:
+    return ROOT / "packages" / "apps"
+
+
+def repo_rel(path: Path) -> str:
+    return path.resolve().relative_to(ROOT.resolve()).as_posix()
+
+
+def app_of(path: str) -> str | None:
+    """The packages/apps/<name> directory a rule file belongs to, if any."""
+    try:
+        rel = Path(path).resolve().relative_to(apps_root().resolve())
+    except ValueError:
+        return None
+    return rel.parts[0] if rel.parts else None
+
+
+def build_config(path: Path) -> dict:
+    """Resolve rules and [meta.nix-update] into one strategy per app.
+
+    A package is driven by a rule exactly when a rule owns a file below its
+    directory; every other app is driven by nix-update.  This is the single
+    source of truth the workflow (through tools/update) uses, so a new rule
+    cannot be forgotten in a separate `managed` list.
+    """
+    raw = tomllib.loads(path.read_text())
+    meta = raw.get("meta", {})
+    updates = meta.get("nix-update", {})
+    rules = load_rules(path)
+
+    apps = sorted(p.name for p in apps_root().iterdir() if p.is_dir())
+    if not apps:
+        fail("no package directories under packages/apps")
+
+    rule_entries = []
+    rules_by_app: dict[str, list[str]] = {}
+    for name, table in rules.items():
+        files = Rule(name, table, Hasher()).files()
+        owned = sorted({app for file in files if (app := app_of(file))})
+        rule_entries.append(
             {
-                "managed": meta["managed"],
-                "nix_update": {
-                    pkg: str(flags).split() for pkg, flags in meta["nix-update"].items()
-                },
+                "name": name,
+                "apps": owned,
+                "files": [repo_rel(Path(file)) for file in files],
             }
         )
-    )
+        for app in owned:
+            rules_by_app.setdefault(app, []).append(name)
+
+    for app, flags in updates.items():
+        if app not in apps:
+            fail(f"[meta.nix-update] {app}: no packages/apps/{app} directory")
+        if app in rules_by_app:
+            fail(
+                f"[meta.nix-update] {app}: also driven by rule "
+                f"{', '.join(rules_by_app[app])}"
+            )
+        if not isinstance(flags, list) or not all(isinstance(f, str) for f in flags):
+            fail(f"[meta.nix-update] {app}: flags must be an array of strings")
+
+    return {
+        "apps": [
+            {
+                "name": app,
+                "update": "pins" if rules_by_app.get(app) else "nix-update",
+                "rules": rules_by_app.get(app, []),
+                "flags": [] if rules_by_app.get(app) else list(updates.get(app, [])),
+            }
+            for app in apps
+        ],
+        "rules": rule_entries,
+    }
+
+
+def print_config(path: Path) -> None:
+    """Emit the resolved update plan as JSON."""
+    print(json.dumps(build_config(path)))
 
 
 def main() -> None:
     args = sys.argv[1:]
     rules = load_rules(RULES_FILE)
     if "--print-config" in args:
-        print_config(RULES_FILE)
+        try:
+            print_config(RULES_FILE)
+        except Exception as err:  # noqa: BLE001 - report config errors without a traceback
+            print(f"update-pins: {err}", file=sys.stderr)
+            sys.exit(1)
         return
 
     hasher = Hasher()
