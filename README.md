@@ -1,6 +1,6 @@
 # nix-packages
 
-A repo to store personal nix packages.
+A personal Nix flake with prebuilt apps, font collections, and NixOS modules.
 
 ## Usage
 
@@ -44,21 +44,23 @@ A repo to store personal nix packages.
   additionally carries 宋体/黑体/楷体/仿宋/微软雅黑/等线 — the Traditional
   Chinese, Japanese, and Korean faces are kept out of it on purpose, they
   account for most of the size and are not needed for zh-CN documents.
-- `nixosModules.honk` configures the honk proxy engine service;
-  `nixosModules.default` imports every module provided by this flake.
+- `nixosModules.honk` configures the honk proxy engine service
+  (`services.honk-core`); `nixosModules.windinput` configures the WindInput
+  fcitx5 addon. `nixosModules.default` imports every module provided by this
+  flake.
 
 ## Licensing
 
-Most Chinese-language fonts are restrictive (`redistributable = false`,
-personal/non-commercial use only) and the microsoft fonts are unfree — check
-a package's `meta.license` before binary caching or redistributing beyond
-personal machines.
+Many Chinese-language fonts set `meta.redistributable = false`, and the
+microsoft fonts are unfree — check a package's `meta.license` before binary
+caching or redistributing beyond personal machines.
 
 ## Font updates
 
-22 of the 25 vendor trees mirror
-[brsvh/chinese-fonts-overlay](https://github.com/brsvh/chinese-fonts-overlay),
-refreshed daily by `sync-fonts.yml`; `apple/`, `microsoft/`, and `zno/` are
+The vendor trees under `packages/fonts/`, except `apple/`, `microsoft/`, and
+`zno/`, mirror
+[brsvh/chinese-fonts-overlay](https://github.com/brsvh/chinese-fonts-overlay)
+and are refreshed daily by `sync-fonts.yml`; the three local trees are
 maintained here. The microsoft tree is built from
 `tools/gen-ms-sources/sources.nix`, which is generated from the
 [uinv/windows-fonts](https://github.com/uinv/windows-fonts) `windows11`
@@ -68,8 +70,8 @@ pinned commit via `GEN_MS_SOURCES_PIN`) after verifying that coverage.
 
 ## CI
 
-- `check.yml`: formatting (`nix fmt -- --fail-on-change`), the `tools/tests`
-  regression tests, `shellcheck` on the shell sources, `statix`/`deadnix`
+- `check.yml`: formatting (`nix fmt -- --fail-on-change`), the offline
+  update-engine tests, `shellcheck` on the shell sources, `statix`/`deadnix`
   Nix lint, an eval-only `--all-systems` flake check, and a build of the
   x86_64 packages and `nixosConfigurations` smoke test on push / PR
 - `update.yml`: daily flake.lock bump and package updates through
@@ -87,61 +89,16 @@ pinned commit via `GEN_MS_SOURCES_PIN`) after verifying that coverage.
 
 ## Package updates
 
-`tools/update` discovers every directory under `packages/apps`. An app
-without an `update.toml` uses the flake's lockfile-pinned `nix-update` with
-its default flags. To pass flags, add a recipe that declares the strategy:
-
-```toml
-strategy = "nix-update"
-flags = ["--version-regex=^v([0-9]+[.][0-9]+[.][0-9]+)$"]
-```
-
-Apps whose upstream needs custom asset names, a rolling branch, or a
-non-GitHub release feed use a declarative `pins` recipe instead. Version
-lookups and hash lookups are separate values, so a recipe can read release
-digests from the GitHub API without downloading assets:
-
-```toml
-strategy = "pins"
-paths = ["package.nix"]
-commit = "demo: {old.version} -> {release.version}"
-
-[values.release]
-kind = "github-release"
-repo = "owner/demo"
-
-[values.hash-x86]
-kind = "asset"
-release = "release"
-asset = "demo-{release.version}-linux-x86_64.tar.gz"
-
-[pins.version]
-pattern = '  version = "(.*)";'
-value = "{release.version}"
-
-[pins.hash-x86]
-pattern = '    x86_64-linux = "(.*)";'
-value = "{hash-x86}"
-```
-
-Values resolve in dependency order, not declaration order. A pin without a
-`value` only captures its current text for use as `{old.<pin>}` (the Apple
-font recipe hashes the captured URL). Pins are written atomically after
-every file in a multi-file recipe resolves, and a failed package is rolled
-back before the next one starts. Font vendors are updated only when
-`packages/fonts/<vendor>/update.toml` exists.
-
-`./tools/update plan` lists the resolved strategies,
-`./tools/update check [package...]` resolves recipes without writing, and
-`./tools/update apply [--no-flake] [package...]` runs the update. The test
-suite lives at `tools/tests/test-update`.
+An app without an `update.toml` uses `nix-update`. A recipe next to the app
+can pass extra flags or declare a custom `pins` strategy; font vendors are
+updated only when they have a recipe. See
+[docs/package-updates.md](docs/package-updates.md) for the recipe schema and
+commands, or run `./tools/update plan` to see the resolved strategies.
 
 ## Development
 
 `nix fmt` (nixfmt via treefmt) and `nix flake check` are the base loop;
 `nix develop` provides `nixfmt-tree`, `statix`, `deadnix`, `shellcheck`,
-`python3`, and `nix-update`; `python3 tools/tests/test-update` exercises the
-recipe resolver and the update orchestration against local fixtures.
-`./tools/update plan` shows each package's strategy, `./tools/update check`
-resolves recipes without writing, and `./tools/update apply` runs the daily
-update locally (add a package name to limit it).
+`python3`, and `nix-update`. The offline update-engine tests run with
+`python3 tools/tests/test-update`; use `./tools/update check <package>` to
+resolve one recipe without writing.
