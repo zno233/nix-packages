@@ -28,7 +28,7 @@
 }:
 
 let
-  version = "0.2.6";
+  version = "0.2.7";
 
   tarArch = {
     x86_64-linux = "x86_64";
@@ -38,8 +38,8 @@ let
   archive = "mark-shot-native-${version}-linux-${tarArch.${stdenv.hostPlatform.system}}.tar.gz";
 
   hashes = {
-    x86_64-linux = "sha256-Y+8GJ9qDQhZoOzkby7NQYAK7OQpNOahcnY5le6EZnAo=";
-    aarch64-linux = "sha256-/2rdFp51atWXh41vgVn8RAZuEdKEkHhlmw5etYVWUrU=";
+    x86_64-linux = "sha256-Yu9EXcbo7LB/b0gCweVgSFYFHuaWmQT4AuysPa04e6w=";
+    aarch64-linux = "sha256-h2QySPmPEEp4dadQH03u+8ok2CLxHbds4Ym33QDLXRM=";
   };
 in
 stdenv.mkDerivation {
