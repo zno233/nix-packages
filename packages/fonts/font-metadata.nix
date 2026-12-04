@@ -71,11 +71,13 @@ let
     ito = "糸 FONT";
     jikasei = "自家製フォント工房";
     justfont = "justfont";
+    kopus = "KOPUS（韩国出版人会议）";
     lingdong = "LingDong Huang（令東）";
     lxgw = "LXGW（落霞孤鹜）";
     microsoft = "Microsoft（微软）";
     naver = "NAVER";
     oppo = "OPPO";
+    takwolf = "TakWolf（像素字体工房）";
     tanuki = "たぬきフォント";
     taobao = "Taobao（淘宝）";
     tianheng = "TianHeng（天珩字库）";
