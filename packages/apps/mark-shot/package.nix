@@ -15,6 +15,7 @@
 
   # direct ELF dependencies
   fontconfig,
+  freetype,
   openssl,
   libxkbcommon,
   libxcb,
@@ -60,6 +61,7 @@ stdenv.mkDerivation {
 
   buildInputs = [
     fontconfig
+    freetype
     openssl
     libxkbcommon
     libxcb
@@ -82,19 +84,16 @@ stdenv.mkDerivation {
 
     mkdir -p "$out/lib/mark-shot" "$out/bin"
 
-    # usr/bin/mark-shot in the tarball is a shell shim; the wrapper replaces it.
+    # usr/bin/mark-shot in the tarball is a symlink to the real binary in
+    # usr/lib/mark-shot; the wrapper replaces it.
     cp -a usr/lib/mark-shot/. "$out/lib/mark-shot/"
     cp -a usr/share "$out/share"
 
     # Upstream's FFmpeg source archive is not needed at runtime.
     rm "$out/lib/mark-shot/media/MEDIA-SOURCES.tar.xz"
 
-    # The ONNX Runtime that mark-shot installs on first OCR use is dlopen'd
-    # from the user's data directory, so it cannot pick up a store rpath and
-    # needs libstdc++ on the loader path.
     makeWrapper "$out/lib/mark-shot/mark-shot" "$out/bin/mark-shot" \
-      --set MARK_SHOT_MEDIA_LIBRARY "$out/lib/mark-shot/media/libmarkshot-media.so" \
-      --prefix LD_LIBRARY_PATH : "${lib.makeLibraryPath [ stdenv.cc.cc.lib ]}"
+      --set MARK_SHOT_MEDIA_LIBRARY "$out/lib/mark-shot/media/libmarkshot-media.so"
 
     # 0.2.3 made the Exec path absolute; pin the substitution to the Exec
     # key but leave any trailing arguments (currently %f) untouched.
@@ -112,8 +111,8 @@ stdenv.mkDerivation {
       pinned-image viewer.
 
       Wayland capture requires a desktop portal implementation
-      (xdg-desktop-portal-kde or xdg-desktop-portal-gnome). OCR downloads the
-      ONNX Runtime build on first use.
+      (xdg-desktop-portal-kde or xdg-desktop-portal-gnome). OCR uses a
+      built-in MNN inference engine and downloads language models on demand.
     '';
     homepage = "https://github.com/jswysnemc/mark-shot";
     changelog = "https://github.com/jswysnemc/mark-shot/releases/tag/v${version}";
