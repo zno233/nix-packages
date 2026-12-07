@@ -36,13 +36,13 @@ let
 
   # refreshed by tools/update — do not edit by hand!
   hashes = {
-    x86_64-linux = "sha256-SVwNT9DWbQGwFc2U/vuGi5vpr5dLqkYGUkl2H3J+GwA=";
-    aarch64-linux = "sha256-s51TzCYP2vEz/9Ghz5NsKSEzWzu5Yh+mlfQwhhtawK8=";
+    x86_64-linux = "sha256-PE/dD6KSlEn54c3iQwts/KeMDZentPTv0voArHve3KQ=";
+    aarch64-linux = "sha256-ztuU/P1pX8ZuSbc6c9Cht9Cu7lpk8szAu4OkIhgF1kI=";
   };
 in
 stdenv.mkDerivation (finalAttrs: {
   pname = "winc";
-  version = "0.2.441";
+  version = "0.2.719";
 
   src = fetchurl {
     # GitHub release first; the official site carries the same files (and
@@ -95,12 +95,6 @@ stdenv.mkDerivation (finalAttrs: {
     install -Dm755 usr/bin/winc "$out/bin/winc"
     install -Dm755 usr/bin/winc-pty "$out/bin/winc-pty"
 
-    # Remote (SSH) helper binaries for every supported host system; the app
-    # looks for them in `<prefix>/lib/winc` next to `bin` and uploads the one
-    # matching the remote host when a connection is opened.
-    install -d "$out/lib/winc"
-    cp -a usr/lib/winc/. "$out/lib/winc/"
-
     install -Dm644 usr/share/applications/winc.desktop \
       "$out/share/applications/winc.desktop"
     install -Dm644 usr/share/applications/winc-url-handler.desktop \
@@ -115,6 +109,8 @@ stdenv.mkDerivation (finalAttrs: {
     cp -r usr/share/icons "$out/share/icons"
     install -Dm644 usr/share/mime/packages/winc.xml \
       "$out/share/mime/packages/winc.xml"
+      
+    # KIO/Nemo hooks are file-manager-specific and out of scope for this package.
 
     install -Dm644 usr/share/doc/winc/LICENSE "$out/share/doc/winc/LICENSE"
     install -Dm644 usr/share/doc/winc/NOTICE "$out/share/doc/winc/NOTICE"
