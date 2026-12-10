@@ -55,6 +55,7 @@ let
   vendors = {
     alibaba = "Alibaba Design（阿里巴巴）";
     alimama = "Alimama（阿里妈妈）";
+    apple = "Apple（苹果）";
     ayaka14732 = "ayaka14732（繁媛字體）";
     babelstone = "BabelStone";
     buttaiwan = "ZiHi（字嗨）";
@@ -62,6 +63,7 @@ let
     chilltype = "ChillType（寒蝉字型）";
     chiron = "Chiron Fonts（昭源字體）";
     chncwk = "chncwk／izfsk-ium（屏显臻宋）";
+    chosun = "Chosun Ilbo（朝鲜日报）";
     ctex = "CTeX-org（中国 TeX 社区）";
     cubic11 = "Cubic 11 项目（ACh-K）";
     cwtex = "cwTeX Q";

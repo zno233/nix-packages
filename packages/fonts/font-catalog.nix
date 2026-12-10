@@ -25,10 +25,14 @@ let
     ];
 
   metadata = import ./font-metadata.nix {
-    inherit (pkgs) lib;
+    inherit (pkgs)
+      lib
+      ;
   };
 
-  inherit (metadata) vendors;
+  inherit (metadata)
+    vendors
+    ;
 
   normalizeLicense =
     license:
@@ -62,7 +66,11 @@ let
     assert assertMsg (info.vendor == vendor)
       "${attribute}: chinese-fonts-overlay-pages.vendor (${info.vendor}) must match directory (${vendor})";
     {
-      inherit attribute id redistributable;
+      inherit
+        attribute
+        id
+        redistributable
+        ;
 
       inherit (info)
         displayName
@@ -72,7 +80,9 @@ let
         vendor
         ;
 
-      inherit (package) pname;
+      inherit (package)
+        pname
+        ;
 
       description = meta.description or "";
       embedding = info.embedding or redistributable;
@@ -107,7 +117,9 @@ let
     ];
 in
 {
-  inherit vendors;
+  inherit
+    vendors
+    ;
 
   licenseCostLabels = metadata.licenseCosts;
   noticeLevelLabels = metadata.noticeLevels;
