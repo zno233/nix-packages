@@ -36,12 +36,12 @@ let
   # sha256 of the official Update Server catalog deb for each platform;
   # flat one-line entries, refreshed by tools/update — do not edit
   # by hand!
-  hashes.x86_64-linux = "sha256-ftmxOQ8DjTO55dF9n314b0MR6V3cqi51wJO80L1ccdU=";
-  hashes.aarch64-linux = "sha256-BpwMFOYCmu+ttbT2bUU4YnMWz9Md9pdbnCYL2oNLJBc=";
+  hashes.x86_64-linux = "sha256-faWIV+fmFYDW8OtbK6aYb5qPt9kGRdHCfyaSFnef/GA=";
+  hashes.aarch64-linux = "sha256-B+l4thGe9LWJ3867Ceh3S3dzb6BArMUzt5G0IGJo5yU=";
 in
 stdenv.mkDerivation (finalAttrs: {
   pname = "axolotl-launcher";
-  version = "1.11.2";
+  version = "1.11.4";
 
   src = fetchurl {
     urls = [
