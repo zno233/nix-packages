@@ -94,13 +94,13 @@ stdenv.mkDerivation (
   in
   {
     pname = "watt-toolkit-bin";
-    version = "3.3.0";
+    version = "3.4.0";
 
     src = fetchurl {
       # "++" must be URL-encoded as %2B%2B. Upstream switched to NativeAOT
       # assets in 3.3.0 (`_aot` suffix, no more self-contained dotnet/ tree).
       url = "https://github.com/BeyondDimension/SteamTools/releases/download/${finalAttrs.version}/Steam%2B%2B_v${finalAttrs.version}_linux_x64_aot.tgz";
-      hash = "sha256-4P1Dj9Z2T58m7URYqsbIlov8ZZsKlrzHnU+81ZImH+E=";
+      hash = "sha256-YdsSKbmTuH42J/zubGiL5LSSJ6jKq58oB/QHIQ3sN7U=";
     };
 
     strictDeps = true;
