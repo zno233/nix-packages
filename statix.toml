@@ -4,3 +4,7 @@
 disabled = [
   "repeated_keys",
 ]
+
+# lib/licenses.nix is mirrored from upstream; its `{ ... }:` header triggers
+# empty_pattern.
+ignore = [".direnv", "lib/licenses.nix"]

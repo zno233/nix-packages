@@ -56,15 +56,13 @@ jobs:
           fi
           failed_pkgs=$(cat "$failed_file" 2>/dev/null || true)
 
-          # Font changes committed this run (sync-fonts.yml builds the
-          # affected vendors itself, this covers every other path in)
-          # also get build coverage: the vendored trees have no flake
-          # input whose CI build failure could surface for them.
+          # Build font trees touched by updates.
           vendors=$({ git diff --cached --name-only; git diff --name-only '@{u}'; } \
             | grep '^packages/fonts/' | cut -d/ -f3 | sort -u | tr '\n' ' ')
           if [ -n "$vendors" ]; then
             echo "::group::Build changed font vendors ($vendors)"
             for vendor in $vendors; do
+              [ -d "packages/fonts/$vendor" ] || continue
               nix build ".#$vendor-fonts" --no-link \
                 --no-update-lock-file --no-write-lock-file || failed_pkgs="$failed_pkgs $vendor-fonts"
             done

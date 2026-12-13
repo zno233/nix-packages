@@ -77,6 +77,9 @@ offline.
   `tools/gen-ms-sources/gen.sh`; do not edit it manually.
 - Fonts are unfree or non-redistributable in many cases. Preserve
   `meta.license` and do not add binary caching/redistribution assumptions.
+- `lib/licenses.nix` is generated with the vendor trees by `sync-fonts.yml`;
+  do not hand-edit it. `checks.<system>.font-licenses` forces every font
+  license, so a missing entry fails evaluation.
 
 ## Package updates
 

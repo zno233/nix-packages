@@ -60,8 +60,9 @@ caching or redistributing beyond personal machines.
 The vendor trees under `packages/fonts/`, except `apple/`, `microsoft/`, and
 `zno/`, mirror
 [brsvh/chinese-fonts-overlay](https://github.com/brsvh/chinese-fonts-overlay)
-and are refreshed daily by `sync-fonts.yml`; the three local trees are
-maintained here. The microsoft tree is built from
+and are refreshed daily by `sync-fonts.yml` together with the license
+metadata in `lib/licenses.nix`; the three local trees are maintained here.
+The microsoft tree is built from
 `tools/gen-ms-sources/sources.nix`, which is generated from the
 [uinv/windows-fonts](https://github.com/uinv/windows-fonts) `windows11`
 snapshot: package `files` lists must match its exact-case file names, and
@@ -72,7 +73,8 @@ pinned commit via `GEN_MS_SOURCES_PIN`) after verifying that coverage.
 
 - `check.yml`: formatting (`nix fmt -- --fail-on-change`), the offline
   update-engine tests, `shellcheck` on the shell sources, `statix`/`deadnix`
-  Nix lint, an eval-only `--all-systems` flake check, and a build of the
+  Nix lint, an eval-only `--all-systems` flake check (including
+  `font-licenses`, which resolves every font license), and a build of the
   x86_64 packages and `nixosConfigurations` smoke test on push / PR
 - `update.yml`: daily flake.lock bump and package updates through
   `tools/update`, which reads the `update.toml` recipe next to each app or
@@ -81,8 +83,8 @@ pinned commit via `GEN_MS_SOURCES_PIN`) after verifying that coverage.
   starts, and any font aggregates whose vendor tree a commit touched are
   built. Everything is pushed only after a passing check
 - `sync-fonts.yml`: daily font-tree sync from upstream mirrors, local trees
-  excluded, pushed only after a passing check; the check builds the font
-  aggregate of every vendor actually changed by the sync
+  excluded, pushed after a passing check; it builds the changed vendors'
+  aggregates
 - `.github/dependabot.yml` keeps the GitHub Actions in the workflows current;
   Nix itself is not pinned either — it follows the install-nix-action default,
   so the weekly action bumps carry the Nix version forward as well

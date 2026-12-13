@@ -31,32 +31,25 @@ jobs:
       - name: Fetch upstream
         run: git clone --depth 1 https://github.com/brsvh/chinese-fonts-overlay /tmp/cfo
 
-      - name: Rsync vendor trees
-        # packages/fonts/<vendor> mirrors the upstream byte-for-byte, except
-        # the locally maintained apple/, zno/, and microsoft/ trees, which
-        # survive --delete via the excludes. Vendor registration is
-        # automatic (overlays/fonts/vendor-names.nix derives the scopes and
-        # `<vendor>-fonts` aggregates from the directory listing), so a new
-        # upstream vendor needs no overlay edit. tools/gen-ms-sources is
-        # local too (upstream has none): regenerate its sources.nix
-        # manually with tools/gen-ms-sources/gen.sh when the upstream
-        # microsoft tree changes.
-        #
-        # Upstream is not fully nixfmt-formatted, so run the repo formatter
-        # after every sync to keep the tree constant for review.
+      - name: Rsync vendor trees and licenses
+        # Mirror upstream packages/ into packages/fonts/ (apple/, zno/, and
+        # microsoft/ are local); copy lib/licenses.nix too so new vendors
+        # arrive with their licenses. Aggregates are auto-discovered;
+        # regenerate tools/gen-ms-sources/sources.nix manually when the
+        # microsoft tree changes. Upstream is not fully nixfmt-formatted, so
+        # format after syncing.
         run: |
           rsync -a --delete \
             --exclude=/apple/ --exclude=/zno/ --exclude=/microsoft/ \
             /tmp/cfo/packages/ packages/fonts/
+          # Licenses describe the mirrored packages; keep them in sync.
+          cp /tmp/cfo/lib/licenses.nix lib/licenses.nix
           nix fmt
 
       - name: Detect changes
         id: diff
-        # Capture the changelist before the commit: once committed, index
-        # == HEAD and `git diff --cached` is empty, which used to blind the
-        # Verify step entirely (it silently skipped the per-vendor builds).
-        # Everything is staged here, so the output stays complete for
-        # paths the Verify step filters down to.
+        # Capture the changelist before committing; afterwards the index
+        # matches HEAD and Verify would see nothing. Everything is staged.
         run: |
           git add -A
           files="$(git diff --cached --name-only)"
@@ -79,34 +72,24 @@ jobs:
           git commit -m "sync: update font tree from chinese-fonts-overlay"
 
       - name: Verify
-        # The runner store is cold every run, so only pay the font
-        # re-download cost when the tree actually changed. --no-build
-        # already evaluates every package output (including apple-fonts),
-        # and the changelist captured in the Detect step names the upstream
-        # vendors whose aggregate is actually built — locally maintained
-        # trees (apple, zno) get the same treatment whenever their copies
-        # change here. Registration is derived from the directory tree, so
-        # an aggregate for every changed vendor must exist; a missing one
-        # fails `nix build` evaluation loudly.
+        # The runner store is cold, so build only the vendors this sync
+        # touched; --no-build already evaluated every package, including the
+        # aggregates.
         if: steps.diff.outputs.changed == 'true'
         run: |
           set -euo pipefail
           nix flake check --no-build --no-update-lock-file --no-write-lock-file
 
-          # Vendor names are derived inline in the for header so the word
-          # splitting is command-substitution based (reliable across
-          # shells); a vendor whose directory the sync deleted (upstream
-          # removals survive --delete here) simply yields no build.
-          builds=""
+          builds=()
+          # Only real vendor directories get an aggregate build; a vendor the
+          # sync deleted yields no build.
           for vendor in $(awk -F/ '$1 == "packages" && $2 == "fonts" { print $3 }' \
               <<<"${{ steps.diff.outputs.files }}" | sort -u); do
-            # every vendor directory registers a `<vendor>-fonts` aggregate
-            if [ -d "packages/fonts/$vendor" ]; then
-              builds="$builds .#$vendor-fonts"
-            fi
+            [ -d "packages/fonts/$vendor" ] || continue
+            builds+=(".#$vendor-fonts")
           done
-          if [ -n "$builds" ]; then
-            nix build $builds --no-link \
+          if [ "${#builds[@]}" -gt 0 ]; then
+            nix build "${builds[@]}" --no-link \
               --no-update-lock-file --no-write-lock-file
           fi
 

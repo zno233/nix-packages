@@ -148,7 +148,20 @@
       # builds). Font aggregates are excluded on purpose: building one
       # requires building its whole vendor font tree, so they are validated
       # by the font sync workflow and by the aggregate manifest above.
-      checks = eachSystem (system: pkgs: filterSupported pkgs appPackages.${system});
+      #
+      # `font-licenses` forces every font package's license, so a synced
+      # package referencing a missing lib/licenses.nix entry fails evaluation.
+      checks = eachSystem (
+        system: pkgs:
+        filterSupported pkgs (
+          appPackages.${system}
+          // {
+            font-licenses = pkgs.writeText "font-licenses" (
+              builtins.toJSON (lib.mapAttrs (_: drv: drv.meta.license) fontPackages.${system})
+            );
+          }
+        )
+      );
 
       formatter = eachSystem (_: pkgs: pkgs.nixfmt-tree);
 
