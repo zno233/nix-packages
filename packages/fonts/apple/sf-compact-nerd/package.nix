@@ -22,6 +22,6 @@ import ../fontPackage.nix {
 
   src = fetchurl {
     url = "https://devimages-cdn.apple.com/design/resources/download/SF-Compact.dmg";
-    hash = "sha256-vdUBRbrITmSDsmYSctPF5bSn6Yf8F9LK6kDxsVIXr3A=";
+    hash = "sha256-R2AE8EJpRIDKRlar5JNrJ1mOPVhCYViiCWGSeiIRutI=";
   };
 }
