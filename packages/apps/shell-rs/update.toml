@@ -1,0 +1,33 @@
+# shell-rs publishes one portable Linux tarball per architecture; both
+# digests are recorded in the release API, so no asset download is needed.
+strategy = "pins"
+paths = ["package.nix"]
+commit = "shell-rs: {old.version} -> {release.version}"
+diff = "https://github.com/since2006/shell-rs/compare/v{old.version}...{release.tag}"
+changelog = "https://github.com/since2006/shell-rs/releases/tag/{release.tag}"
+
+[values.release]
+kind = "github-release"
+repo = "since2006/shell-rs"
+
+[values.hash-x86]
+kind = "asset"
+release = "release"
+asset = "ShellRS-{release.version}-linux-x86_64-portable.tar.gz"
+
+[values.hash-arm64]
+kind = "asset"
+release = "release"
+asset = "ShellRS-{release.version}-linux-aarch64-portable.tar.gz"
+
+[pins.version]
+pattern = '  version = "(.*)";'
+value = "{release.version}"
+
+[pins.hash-x86]
+pattern = '    x86_64-linux = "(sha256-[A-Za-z0-9+/=]+)";'
+value = "{hash-x86}"
+
+[pins.hash-arm64]
+pattern = '    aarch64-linux = "(sha256-[A-Za-z0-9+/=]+)";'
+value = "{hash-arm64}"
