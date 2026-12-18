@@ -1,0 +1,24 @@
+# Heronite publishes one amd64 deb per release (plus other Linux formats);
+# the release API records its digest, so tools/update does not download it.
+strategy = "pins"
+paths = ["package.nix"]
+commit = "heronite: {old.version} -> {release.version}"
+diff = "https://github.com/RafaelGoulartB/Heronite/compare/v{old.version}...{release.tag}"
+changelog = "https://github.com/RafaelGoulartB/Heronite/releases/tag/{release.tag}"
+
+[values.release]
+kind = "github-release"
+repo = "RafaelGoulartB/Heronite"
+
+[values.hash-x86]
+kind = "asset"
+release = "release"
+asset = "heronite_{release.version}-1_amd64.deb"
+
+[pins.version]
+pattern = '  version = "(.*)";'
+value = "{release.version}"
+
+[pins.hash-x86]
+pattern = '    hash = "(sha256-[A-Za-z0-9+/=]+)";'
+value = "{hash-x86}"
