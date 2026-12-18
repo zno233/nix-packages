@@ -8,7 +8,7 @@
 # asset, "stock" = the -stock-full asset). Flat one-line entries keep each
 # hash matched by exactly one recipe (update.toml).
 {
-  version = "v0.1.0-beta.7";
+  version = "0.1.0-beta.7";
   hashes.x86_64-linux.full = "sha256-Qjfqt1NhPHQdD3e1calf01Vz013C6e48r1uhkzt+haE=";
   hashes.x86_64-linux.stock = "sha256-SyD/ELVaUYtC2Gzd2rVDZFrFuYzoAwRHHY8YFJZS83M=";
   hashes.aarch64-linux.full = "sha256-7iy+WnkahA1oVxxj6gZrJNnOGTCGcWt7cp4jCd/S+tQ=";

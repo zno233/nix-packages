@@ -80,6 +80,8 @@ stdenv.mkDerivation (finalAttrs: {
     install -Dm644 \
       usr/share/applications/com.fluxdown.app.desktop \
       "$out/share/applications/com.fluxdown.app.desktop"
+    substituteInPlace "$out/share/applications/com.fluxdown.app.desktop" \
+      --replace-fail 'Exec=fluxdown-desktop' "Exec=$out/bin/fluxdown-desktop"
 
     cp -r usr/share/icons "$out/share/icons"
 

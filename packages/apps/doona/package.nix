@@ -35,7 +35,8 @@ stdenv.mkDerivation (finalAttrs: {
     description = "Web UI for the daeuniverse engines honk/dae native API";
     homepage = "https://github.com/Zakkaus/doona";
     changelog = "https://github.com/Zakkaus/doona/releases/tag/v${finalAttrs.version}";
-    license = lib.licenses.gpl3Only;
+    license = lib.licenses.agpl3Only;
+    sourceProvenance = [ lib.sourceTypes.binaryBytecode ];
     platforms = lib.platforms.all;
   };
 })

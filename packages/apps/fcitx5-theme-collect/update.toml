@@ -15,7 +15,6 @@ kind = "derive"
 from = "head-commit"
 json_path = "sha"
 validate = "[0-9a-f]{40}"
-transform = "short"
 
 [values.head-date]
 kind = "derive"

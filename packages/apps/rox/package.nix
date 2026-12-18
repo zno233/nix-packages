@@ -10,7 +10,6 @@
   alsa-lib,
   libxcb,
   libxkbcommon,
-  libgcc,
 
   # dlopen'd at runtime by gpui/glutin/blade; absent from NEEDED (see
   # runtimeDependencies below)
@@ -38,7 +37,6 @@ stdenv.mkDerivation (finalAttrs: {
   # autoPatchelfHook patches linked libraries
   buildInputs = [
     stdenv.cc.cc.lib
-    libgcc
     alsa-lib
     libxcb
     libxkbcommon
@@ -49,7 +47,6 @@ stdenv.mkDerivation (finalAttrs: {
     vulkan-loader
     wayland
     libglvnd
-    libxkbcommon
     libx11
     libxrender
   ];

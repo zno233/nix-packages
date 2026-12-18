@@ -18,7 +18,7 @@
   libepoxy, # flutter_linux_gtk engine
   fontconfig,
 
-  # dlopen'd by libepoxy; absent from NEEDED (see wrapper below)
+  # dlopen'd by libepoxy; absent from NEEDED
   libglvnd,
 }:
 
@@ -58,8 +58,10 @@ stdenv.mkDerivation (finalAttrs: {
     webkitgtk_4_1
     libepoxy
     fontconfig
-    libglvnd
   ];
+
+  # libglvnd is dlopen'd by libepoxy at runtime.
+  runtimeDependencies = [ libglvnd ];
 
   dontConfigure = true;
   dontBuild = true;
@@ -97,10 +99,10 @@ stdenv.mkDerivation (finalAttrs: {
     # wrapGAppsHook3 supplies the binary makeWrapper used below.
     # librhttp.so and the other flutter_rust_bridge bundles are opened by
     # bare soname from libapp.so (empty RUNPATH), so dlopen only finds them
-    # through the loader path. libglvnd is dlopen'd by libepoxy.
+    # through the loader path.
     makeWrapper "$out/lib/venera-next/venera-next" "$out/bin/venera-next" \
       "''${gappsWrapperArgs[@]}" \
-      --prefix LD_LIBRARY_PATH : "$out/lib/venera-next/lib:${lib.makeLibraryPath [ libglvnd ]}"
+      --prefix LD_LIBRARY_PATH : "$out/lib/venera-next/lib"
   '';
 
   meta = {

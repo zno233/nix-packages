@@ -44,7 +44,8 @@ let
       stock = "stock-full";
     }
     .${flavor};
-  archive = "honk-core-${version}-${target}-${asset}";
+  tag = "v${version}";
+  archive = "honk-core-${tag}-${target}-${asset}";
 in
 
 assert assertValid;
@@ -53,7 +54,7 @@ stdenv.mkDerivation {
   inherit pname version;
 
   src = fetchurl {
-    url = "https://github.com/daeuniverse/honk/releases/download/${version}/${archive}.tar.gz";
+    url = "https://github.com/daeuniverse/honk/releases/download/${tag}/${archive}.tar.gz";
     hash = hashes.${stdenv.hostPlatform.system}.${flavor};
   };
 
@@ -83,6 +84,7 @@ stdenv.mkDerivation {
   meta = {
     description = "Linux high-performance transparent proxy solution based on eBPF (prebuilt glibc build with ${allocator})";
     homepage = "https://github.com/daeuniverse/honk";
+    changelog = "https://github.com/daeuniverse/honk/releases/tag/${tag}";
     license = lib.licenses.gpl3Only;
     mainProgram = "honk";
     sourceProvenance = [ lib.sourceTypes.binaryNativeCode ];

@@ -14,7 +14,7 @@ stdenvNoCC.mkDerivation {
   src = fetchFromGitHub {
     owner = "zno233";
     repo = "fcitx5-theme-collect";
-    rev = "aae53f7";
+    rev = "aae53f784958ecee51c02919af90471c96deceec";
     hash = "sha256-fZzmKiCCvJboc/55xUVHvZSVR7Z4/5puK3RraE32ZiQ=";
   };
 

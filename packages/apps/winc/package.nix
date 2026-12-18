@@ -109,7 +109,7 @@ stdenv.mkDerivation (finalAttrs: {
     cp -r usr/share/icons "$out/share/icons"
     install -Dm644 usr/share/mime/packages/winc.xml \
       "$out/share/mime/packages/winc.xml"
-      
+
     # KIO/Nemo hooks are file-manager-specific and out of scope for this package.
 
     install -Dm644 usr/share/doc/winc/LICENSE "$out/share/doc/winc/LICENSE"

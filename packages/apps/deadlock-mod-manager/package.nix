@@ -2,14 +2,15 @@
 # binary; not rebuilt: webkitgtk/gtk3 stacks are distro-shared upstream).
 # autoPatchelfHook handles ELF NEEDED entries; libs that the WebView dlopens
 # at runtime (no NEEDED entries, invisible to autoPatchelf) go through
-# runtimeDependencies. The wrapper only adds the GIO module path.
+# runtimeDependencies. wrapGAppsHook3 supplies the GSettings schemas, pixbuf
+# loaders and GIO modules (including glib-networking) the WebView expects.
 {
   lib,
   stdenv,
   fetchurl,
   dpkg,
   autoPatchelfHook,
-  makeBinaryWrapper,
+  wrapGAppsHook3,
   nix-update-script,
 
   # direct ldd dependencies
@@ -19,7 +20,7 @@
   openssl,
 
   # libayatana is dlopen'd at runtime; glib-networking is a GIO module
-  # exposed through GIO_EXTRA_MODULES by the wrapper below.
+  # picked up by wrapGAppsHook3.
   libayatana-appindicator, # tray icon
   glib-networking, # libsoup TLS backend of the WebView (GIO module)
 }:
@@ -36,7 +37,7 @@ stdenv.mkDerivation (finalAttrs: {
   nativeBuildInputs = [
     dpkg
     autoPatchelfHook
-    makeBinaryWrapper
+    wrapGAppsHook3
   ];
 
   # autoPatchelfHook patches linked libraries
@@ -46,6 +47,7 @@ stdenv.mkDerivation (finalAttrs: {
     webkitgtk_4_1
     dbus
     openssl
+    glib-networking
   ];
 
   # Prepended to the executable's RUNPATH for the dlopen'd tray library.
@@ -70,11 +72,6 @@ stdenv.mkDerivation (finalAttrs: {
       --replace-fail 'Exec=deadlock-mod-manager' "Exec=$out/bin/deadlock-mod-manager"
 
     cp -r usr/share/icons $out/share/icons
-
-    # glib-networking is not a shared lib but a GIO module (dlopened by
-    # libglib's TLS extension point), exposed through GIO_EXTRA_MODULES.
-    wrapProgram "$out/bin/deadlock-mod-manager" \
-      --prefix GIO_EXTRA_MODULES : "${glib-networking}/lib/gio/modules"
 
     runHook postInstall
   '';
