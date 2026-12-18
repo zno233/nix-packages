@@ -1,0 +1,24 @@
+# ibis-office publishes one x86_64 Linux AppImage per release; the release
+# API records its digest, so tools/update does not download the ~80 MB asset.
+strategy = "pins"
+paths = ["package.nix"]
+commit = "ibis-office: {old.version} -> {release.version}"
+diff = "https://github.com/ibisjp/ibis-office/compare/v{old.version}...{release.tag}"
+changelog = "https://github.com/ibisjp/ibis-office/releases/tag/{release.tag}"
+
+[values.release]
+kind = "github-release"
+repo = "ibisjp/ibis-office"
+
+[values.hash-x86]
+kind = "asset"
+release = "release"
+asset = "ibisOffice-{release.version}-Linux.AppImage"
+
+[pins.version]
+pattern = '  version = "(.*)";'
+value = "{release.version}"
+
+[pins.hash-x86]
+pattern = '    hash = "(sha256-[A-Za-z0-9+/=]+)";'
+value = "{hash-x86}"
