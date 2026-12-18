@@ -30,13 +30,13 @@ let
   };
   # refreshed by tools/update — do not edit by hand!
   hashes = {
-    x86_64-linux = "sha256-8jThboPrEU9NA4T/bhBTZRYq819/o4L2vdfgEy5XreY=";
-    aarch64-linux = "sha256-n4kgYryg70rfCq/zF3XQD1/+x7OvS1aVrZIdFQ4bjg4=";
+    x86_64-linux = "sha256-YWPcmnS/rH5GAF5K8Vvhqw2wYbD3VbNJ6zB9F5Coh9Y=";
+    aarch64-linux = "sha256-MJxJWz+u33ExIITGeZ2TjJaBFu6dPLqO195mbXeziiE=";
   };
 in
 stdenv.mkDerivation (finalAttrs: {
   pname = "venera-next";
-  version = "1.20.1";
+  version = "1.20.2";
 
   src = fetchurl {
     url = "https://github.com/CyrilPeng/Venera-Next/releases/download/v${finalAttrs.version}/venera-next_${finalAttrs.version}_${
