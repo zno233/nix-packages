@@ -104,11 +104,11 @@ let
 in
 stdenv.mkDerivation (finalAttrs: {
   pname = "heronite";
-  version = "2.2.0";
+  version = "2.3.0";
 
   src = fetchurl {
     url = "https://github.com/RafaelGoulartB/Heronite/releases/download/v${finalAttrs.version}/heronite_${finalAttrs.version}-1_amd64.deb";
-    hash = "sha256-D8Ml8jF6JHIjx/SA2Pfpwm0KL/Qu/GD9oFaqv8tN75U=";
+    hash = "sha256-vBmKrPlSJWYc98toscrB5FsfcqazkiB7mbiwAcO4754=";
   };
 
   nativeBuildInputs = [
