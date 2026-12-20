@@ -25,7 +25,7 @@
 }:
 
 let
-  version = "0.1.24";
+  version = "0.1.25";
 
   tarArch = {
     x86_64-linux = "x86_64";
@@ -34,8 +34,8 @@ let
 
   # refreshed by tools/update — do not edit by hand!
   hashes = {
-    x86_64-linux = "sha256-j0fq+gps2i2DHG9M7pb8R2GNMhErFMLzG9csB2bT2vI=";
-    aarch64-linux = "sha256-OnxzPY0GyyI+EvSKZOsNuoGxsY1+NKrAKB9iXCsqGDw=";
+    x86_64-linux = "sha256-XDNBFc5213iUYIOt2NEQHsT1Xfxx9Ig0MTD6lOGsBnU=";
+    aarch64-linux = "sha256-RddeGIrXNH2pQ6/08ZQtdQpoVt3XK19TcD8dlu90O+w=";
   };
 
   # Upstream does not ship a desktop entry or icon in the portable tarball;
