@@ -8,11 +8,13 @@
 {
   lib,
   stdenv,
+  bash,
   fetchurl,
   autoPatchelfHook,
   makeWrapper,
   copyDesktopItems,
   makeDesktopItem,
+  libredirect,
   nix-update-script,
   # Network-accelerator environment-check tools (probed by upstream's
   # environment_check.sh; missing ones raise a "run environment_check.sh
@@ -114,6 +116,7 @@ stdenv.mkDerivation (
       autoPatchelfHook
       makeWrapper
       copyDesktopItems
+      bash
     ];
 
     buildInputs = [
@@ -159,6 +162,10 @@ stdenv.mkDerivation (
       # store payload needs
       chmod -R u+rwX,go+rX $out/opt/watt-toolkit
 
+      # the scripts use bash features and have #!/bin/bash shebangs; point
+      # them at the packaged bash so direct execution works on NixOS too
+      patchShebangs --build $out/opt/watt-toolkit/script
+
       install -Dm644 Icons/Watt-Toolkit.png \
         $out/share/icons/hicolor/512x512/apps/watt-toolkit.png
 
@@ -168,8 +175,18 @@ stdenv.mkDerivation (
     passthru.updateScript = nix-update-script { };
 
     preFixup = ''
+      # 3.4.0's IPCMainProcessServiceImpl.StartSubProcessAsync shells out to
+      # the hardcoded Process2.BinBash ("/bin/bash") to chmod +x the
+      # accelerator helper before launching it. NixOS has no /bin/bash, so
+      # the accelerator plugin fails to initialize. Redirect that execve at
+      # runtime with libredirect instead of patching the NativeAOT binary.
+      # (A buildFHSEnv/bubblewrap wrapper sets no_new_privs and would break
+      # pkexec's setcap fallback when the helper runs as an unprivileged
+      # user and needs to bind port 443.)
       makeWrapper $out/opt/watt-toolkit/Steam++ $out/bin/watt-toolkit \
         --prefix PATH : ${lib.makeBinPath runtimeTools} \
+        --prefix LD_PRELOAD : ${libredirect}/lib/libredirect.so \
+        --set NIX_REDIRECTS "/bin/bash=${bash}/bin/bash" \
         --set GSETTINGS_SCHEMA_DIR ${gsettings-desktop-schemas}/share/gsettings-schemas/${gsettings-desktop-schemas.name}/glib-2.0/schemas \
         --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath dlopenLibs}:$out/opt/watt-toolkit \
         --run '${nssTools}/bin/certutil -d $HOME/.pki/nssdb -L >/dev/null 2>&1 || { mkdir -p -m 700 $HOME/.pki/nssdb; ${nssTools}/bin/certutil -d $HOME/.pki/nssdb -N --empty-password; }'
