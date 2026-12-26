@@ -28,11 +28,11 @@
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "ibis-office";
-  version = "0.8.13";
+  version = "0.8.14";
 
   appimage = fetchurl {
     url = "https://github.com/ibisjp/ibis-office/releases/download/v${finalAttrs.version}/ibisOffice-${finalAttrs.version}-Linux.AppImage";
-    hash = "sha256-+ocGMiT53gG5zoUVWlf4FApv9rwSzy6axVKfoXRe0Qg=";
+    hash = "sha256-HCMZmRBsofsJGX6o/WtPA9jsOyHo0cV6ppZaWr5DFlM=";
   };
 
   src = appimageTools.extract {
