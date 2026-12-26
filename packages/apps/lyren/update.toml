@@ -1,0 +1,24 @@
+# lyren publishes one x86_64 Arch package per release; the release API
+# records its digest, so tools/update does not download it.
+strategy = "pins"
+paths = ["package.nix"]
+commit = "lyren: {old.version} -> {release.version}"
+diff = "https://github.com/huxint/lyren/compare/v{old.version}...{release.tag}"
+changelog = "https://github.com/huxint/lyren/releases/tag/{release.tag}"
+
+[values.release]
+kind = "github-release"
+repo = "huxint/lyren"
+
+[values.hash-x86_64]
+kind = "asset"
+release = "release"
+asset = "lyren-{release.version}-1-x86_64.pkg.tar.zst"
+
+[pins.version]
+pattern = '  version = "(.*)";'
+value = "{release.version}"
+
+[pins.hash-x86_64]
+pattern = '    hash = "(sha256-[A-Za-z0-9+/=]+)";'
+value = "{hash-x86_64}"
