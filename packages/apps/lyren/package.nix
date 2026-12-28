@@ -37,11 +37,11 @@
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "lyren";
-  version = "0.1.13";
+  version = "0.1.14";
 
   src = fetchurl {
     url = "https://github.com/huxint/lyren/releases/download/v${finalAttrs.version}/lyren-${finalAttrs.version}-1-x86_64.pkg.tar.zst";
-    hash = "sha256-TaQJ+QKTREPJDPK8XWJ5W0DUtpfuvi5ArPONeRYdcUE=";
+    hash = "sha256-P+/QhQ50Jp2Mrufv6CTbC4EOPSFjbkWC9OPOY5CnUz0=";
   };
 
   nativeBuildInputs = [
