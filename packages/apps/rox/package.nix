@@ -22,11 +22,11 @@
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "rox";
-  version = "2.4.0";
+  version = "2.5.2";
 
   src = fetchurl {
     url = "https://github.com/zealsprince/rox/releases/download/v${finalAttrs.version}/rox_${finalAttrs.version}_amd64.deb";
-    hash = "sha256-EFqPNwd4IYA4SZ3Gbml9S/43ESoiDRPoTlGHb8AZdLE=";
+    hash = "sha256-fma1Z7CAgz3xq9laBrqIOyPyCZvm6+yF64MffqSmc5w=";
   };
 
   nativeBuildInputs = [
