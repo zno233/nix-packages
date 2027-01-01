@@ -36,13 +36,13 @@ let
 
   # refreshed by tools/update — do not edit by hand!
   hashes = {
-    x86_64-linux = "sha256-tB8vnRW3zwkChfindV8O4wkXcW4KDrfNOKapNwaKSDQ=";
-    aarch64-linux = "sha256-pHc2+IxczN3l6TTmQ6ZYYp3kpY89IHJiKy8sBNI9f2Q=";
+    x86_64-linux = "sha256-tKpVkBZYhQlzEa31PHWWFpDLCXgRJcL1y4gQcVDGxZk=";
+    aarch64-linux = "sha256-rsQPLivZHdkgDAyuPCucVu/UC/nJepi0vMD+9w9/Esw=";
   };
 in
 stdenv.mkDerivation (finalAttrs: {
   pname = "winc";
-  version = "0.4.0";
+  version = "0.4.408";
 
   src = fetchurl {
     # GitHub release first; the official site carries the same files (and
