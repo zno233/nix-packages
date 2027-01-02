@@ -7,11 +7,11 @@
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "doona";
-  version = "0.1.0-rc.10";
+  version = "0.1.0-rc.11";
 
   src = fetchurl {
     url = "https://github.com/Zakkaus/doona/releases/download/v${finalAttrs.version}/doona-${finalAttrs.version}.tar.gz";
-    hash = "sha256-kkfISHSLAPbZY9mk9RksMXrbFSxS/d33WX9YnYn6TOI=";
+    hash = "sha256-zva98C9h56lEcBZyO0YJ1XLtask0+xzscnpkQKrwF54=";
   };
 
   sourceRoot = ".";
